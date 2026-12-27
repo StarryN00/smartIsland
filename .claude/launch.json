@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "calligraphy", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "calligraphy", "run", "start"], "port": 3210 }
+  ]
+}

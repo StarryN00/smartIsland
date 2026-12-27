@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>聪明岛 · 风格预览</title>
+<style>
+/*
+ * 风格预览：只用来确认视觉方向，不是正式代码。
+ * 做法：门户定义一套变量名，每个学科主题只改变量的取值（见 .theme-ink）。
+ */
+:root {
+  /* —— 门户默认主题：科学手账 —— */
+  --paper: #FBF4E2;        /* 纸 */
+  --paper-2: #FFFDF6;      /* 卡片 */
+  --grid: #E9DFC6;         /* 方格线 */
+  --ink: #2D2A3E;          /* 铅笔墨色 */
+  --soft: #6A6578;         /* 次要文字 */
+  --red: #F2604A; --yellow: #FFC83D; --green: #6CBF5A; --blue: #4FA8E0; --purple: #9B7EDE;
+  --accent: var(--red);
+  --font-title: "Hannotate SC", "HanziPen SC", "Yuanti SC", "YouYuan", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-body: "Yuanti SC", "YouYuan", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --stroke: 2.5px solid var(--ink);
+  /* 手画的框：四个角各不一样 */
+  --r-card: 26px 34px 28px 36px / 34px 26px 36px 28px;
+  --r-btn: 20px 26px 22px 28px / 26px 20px 28px 22px;
+  --shadow: 4px 5px 0 var(--ink);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #EFE9DC; color: var(--ink); font: 17px/1.6 var(--font-body); }
+h1, h2, h3, p { margin: 0; }
+button { font: inherit; color: inherit; cursor: pointer; }
+svg { display: block; }
+.doodle:not([fill]) { fill: none; }
+.doodle { stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+
+/* —— 预览页自身的外壳 —— */
+.doc { max-width: 1180px; margin: 0 auto; padding: 28px 20px 80px; }
+.doc > header h1 { font: 700 34px/1.3 var(--font-title); }
+.doc > header p { color: var(--soft); max-width: 46em; margin-top: 6px; }
+.toc { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 8px; }
+.toc a { padding: 6px 16px; border: 2px solid var(--ink); border-radius: 99px; background: #fff; color: var(--ink); text-decoration: none; font-size: 15px; }
+.sec { margin-top: 44px; }
+.sec > h2 { font: 700 24px/1.3 var(--font-title); }
+.sec > p { color: var(--soft); max-width: 50em; margin: 4px 0 16px; }
+
+/* —— 屏幕：方格纸 —— */
+.screen { position: relative; overflow: hidden; background: var(--paper); border: var(--stroke); border-radius: 22px; padding: 22px 28px 30px;
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 28px 28px; }
+
+/* —— 公共顶栏：所有学科位置一致，颜色跟主题 —— */
+.bar { display: flex; align-items: center; gap: 14px; }
+.logo { display: flex; align-items: center; gap: 10px; font: 700 30px/1 var(--font-title); margin-right: auto; }
+.logo svg { width: 46px; height: 46px; }
+.chip { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 16px 0 6px; background: var(--paper-2); border: var(--stroke); border-radius: 99px; font-weight: 700; }
+.chip .face { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--ink); background: var(--yellow); display: grid; place-items: center; }
+.chip small { font-weight: 400; color: var(--soft); }
+.stars { display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 18px 0 12px; background: var(--ink); color: #fff; border-radius: 99px; font: 700 21px/1 var(--font-title); }
+.round { width: 48px; height: 48px; border-radius: 50%; background: var(--paper-2); border: var(--stroke); display: grid; place-items: center; }
+
+/* —— 按钮：能按下去 —— */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; padding: 6px 28px; background: var(--accent); color: #fff;
+  border: var(--stroke); border-radius: var(--r-btn); box-shadow: var(--shadow); font: 700 20px/1.2 var(--font-title); }
+.btn:active { transform: translate(3px, 4px); box-shadow: 1px 1px 0 var(--ink); }
+.btn.yellow { background: var(--yellow); color: var(--ink); }
+.btn.plain { background: var(--paper-2); color: var(--ink); }
+.btn.small { min-height: 44px; font-size: 17px; padding: 4px 18px; }
+
+/* —— 首页 —— */
+.hero { display: grid; grid-template-columns: auto 1fr auto; gap: 24px; align-items: center; margin: 26px 0 26px; }
+.mascot { width: 150px; }
+.bubble { position: relative; background: var(--paper-2); border: var(--stroke); border-radius: var(--r-card); padding: 16px 22px; max-width: 460px; }
+.bubble::before { content: ""; position: absolute; left: -13px; top: 40px; width: 22px; height: 22px; background: var(--paper-2); border-left: var(--stroke); border-bottom: var(--stroke); transform: rotate(45deg); }
+.bubble h2 { font: 700 30px/1.3 var(--font-title); }
+.bubble p { color: var(--soft); }
+.hl { background: linear-gradient(transparent 58%, var(--yellow) 58%); padding: 0 2px; }  /* 荧光笔 */
+.note { position: relative; width: 250px; background: #FFE98A; border: var(--stroke); padding: 22px 18px 14px; transform: rotate(2deg); border-radius: 3px 3px 22px 3px; box-shadow: var(--shadow); }
+.note::before { content: ""; position: absolute; top: -13px; left: 50%; width: 92px; height: 26px; margin-left: -46px; background: rgba(79,168,224,.55); border: 1.5px dashed rgba(45,42,62,.4); transform: rotate(-3deg); } /* 胶带 */
+.note h3 { font: 700 20px/1.3 var(--font-title); }
+.note ul { margin: 8px 0 0; padding: 0; list-style: none; font-size: 16px; }
+.note li { display: flex; gap: 8px; align-items: center; padding: 3px 0; }
+.note li i { width: 18px; height: 18px; border: 2px solid var(--ink); border-radius: 5px; flex: none; background: #fff; }
+.note li b { margin-left: auto; color: var(--red); }
+
+.places { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+.place { position: relative; display: flex; flex-direction: column; min-height: 250px; padding: 18px 20px; text-align: left; background: var(--c, var(--paper-2));
+  border: var(--stroke); border-radius: var(--r-card); box-shadow: 5px 6px 0 var(--ink); }
+.place:nth-child(2) { border-radius: 34px 26px 36px 28px / 26px 34px 28px 36px; }
+.place .art { flex: 1; display: grid; place-items: center; }
+.place h3 { font: 700 30px/1.2 var(--font-title); }
+.place p { font-size: 16px; }
+.tag { position: absolute; top: -12px; right: 16px; padding: 2px 12px; background: var(--paper-2); border: 2px solid var(--ink); border-radius: 99px; font-size: 14px; font-weight: 700; transform: rotate(3deg); }
+.place.soon { background: none; border-style: dashed; box-shadow: none; color: var(--soft); min-height: 150px; align-items: center; justify-content: center; text-align: center; }
+.place.soon h3 { font-size: 22px; }
+.soon-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 22px; }
+.float { position: absolute; opacity: .55; }
+
+/* 科目分区 */
+.subject { display: grid; grid-template-columns: 118px 1fr; gap: 20px; align-items: stretch; margin-top: 22px; }
+.sub-name { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: var(--sc); color: #fff; border: var(--stroke); border-radius: 30px 22px 28px 24px / 22px 30px 24px 28px; box-shadow: var(--shadow); transform: rotate(-1.5deg); }
+.sub-name b { font: 700 34px/1.1 var(--font-title); }
+.sub-name small { font-size: 14px; opacity: .95; }
+.items { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 20px; }
+.items .place { min-height: 196px; }
+.items .place h3 { font-size: 27px; }
+.more { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 24px; padding-left: 138px; color: var(--soft); }
+.more b { font: 700 18px/1 var(--font-title); }
+.more span { display: inline-flex; align-items: center; gap: 6px; padding: 6px 16px; border: 2.5px dashed var(--sc); border-radius: 99px; background: var(--paper-2); font-weight: 700; color: var(--ink); }
+.crumb { font: 400 17px/1 var(--font-body); color: var(--soft); margin-right: 2px; }
+
+/* 数独格子 */
+.board { display: grid; grid-template-columns: repeat(4, 1fr); width: 132px; height: 132px; background: #fff; border: var(--stroke); border-radius: 10px 14px 9px 13px; overflow: hidden; transform: rotate(-3deg); font: 700 22px/1 var(--font-title); }
+.board span { display: grid; place-items: center; border: 1px solid #C8D6E6; }
+.board span:nth-child(4n+2) { border-right: 2px solid var(--ink); }
+.board span:nth-child(n+5):nth-child(-n+8) { border-bottom: 2px solid var(--ink); }
+.board .q { background: #FFE98A; color: var(--red); }
+
+/* —— 学科主题：水墨（书法）。只改变量和少量装饰 —— */
+.theme-ink {
+  --paper: #F3EEE2; --paper-2: #FBF8F0; --grid: transparent; --ink: #1E1E1C; --soft: #6B665C;
+  --accent: #B5352A;       /* 朱砂 */
+  --font-title: "Kaiti SC", STKaiti, KaiTi, "楷体", serif;
+  --font-body: "Songti SC", STSong, SimSun, "PingFang SC", serif;
+  --stroke: 1.5px solid var(--ink);
+  --r-card: 4px; --r-btn: 4px; --shadow: none;
+}
+.screen.theme-ink { background-size: auto; background-image: radial-gradient(60% 40% at 85% 0%, rgba(30,30,28,.10), transparent 70%), radial-gradient(50% 35% at 0% 100%, rgba(30,30,28,.08), transparent 70%); color: var(--ink); font-family: var(--font-body); }
+.theme-ink .stars { background: none; color: var(--accent); border: 1.5px solid var(--accent); border-radius: 4px; }
+.theme-ink .chip, .theme-ink .round { border-radius: 4px; }
+.theme-ink .chip .face { border-radius: 4px; background: var(--paper); }
+.theme-ink .btn { box-shadow: none; letter-spacing: .2em; padding-left: 34px; }
+.theme-ink .btn.plain { border-color: var(--ink); }
+.ink-body { display: grid; grid-template-columns: auto 1fr auto; gap: 40px; align-items: center; margin-top: 30px; position: relative; }
+.vtitle { writing-mode: vertical-rl; font: 600 40px/1.3 var(--font-title); letter-spacing: .08em; white-space: nowrap; padding-bottom: 60px; }
+.vtitle small { font-size: 18px; color: var(--soft); letter-spacing: .3em; margin-right: 10px; }
+.seal { display: inline-grid; place-items: center; width: 54px; height: 54px; background: var(--accent); color: #F8EDE0; font: 600 20px/1.05 var(--font-title); border-radius: 6px 8px 5px 9px; writing-mode: horizontal-tb; letter-spacing: 0; text-align: center; margin-top: 14px; }
+.tian { display: grid; grid-template-columns: repeat(3, 110px); gap: 0; justify-content: center; }
+.tian div { position: relative; height: 110px; border: 1.5px solid #B5352A; margin-left: -1.5px; display: grid; place-items: center; font: 400 84px/1 var(--font-title); background: var(--paper-2); }
+.tian div::before, .tian div::after { content: ""; position: absolute; border: 0 dashed rgba(181,53,42,.45); }
+.tian div::before { left: 0; right: 0; top: 50%; border-top-width: 1px; }
+.tian div::after { top: 0; bottom: 0; left: 50%; border-left-width: 1px; }
+.tian .ghost { color: rgba(30,30,28,.18); }
+.ink-side p { max-width: 15em; color: var(--soft); margin: 10px 0 18px; }
+.ink-side h3 { font: 600 28px/1.3 var(--font-title); }
+.mountain { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 150px; opacity: .5; pointer-events: none; }
+
+/* —— 数独主题：门户风格加一点蓝，不换纸 —— */
+.theme-sudoku { --accent: var(--blue); }
+.path { display: flex; align-items: center; margin: 30px 0 6px; }
+.node { flex: none; width: 124px; text-align: center; font: 700 17px/1.3 var(--font-title); }
+.node i { display: grid; place-items: center; width: 74px; height: 74px; margin: 0 auto 6px; border: var(--stroke); border-radius: 50% 46% 52% 48% / 48% 52% 46% 50%; background: var(--c); box-shadow: 3px 4px 0 var(--ink); font: 700 28px/1 var(--font-title); font-style: normal; }
+.node.lock i { background: var(--paper-2); color: var(--soft); box-shadow: none; border-style: dashed; }
+.dash { flex: 1; height: 0; border-top: 3px dashed var(--ink); margin-bottom: 28px; opacity: .6; }
+
+/* —— 进入方式 —— */
+.phones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+.phone { padding: 20px 20px 24px; min-height: 430px; display: flex; flex-direction: column; gap: 14px; align-items: center; text-align: center; }
+.phone h3 { font: 700 26px/1.3 var(--font-title); }
+.phone p { color: var(--soft); font-size: 16px; }
+.phone .btn { width: 100%; }
+.field { width: 100%; height: 52px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; background: #fff; border: var(--stroke); border-radius: var(--r-btn); color: var(--soft); text-align: left; }
+.field b { color: var(--blue); font-size: 15px; }
+.kids { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin: 6px 0; }
+.kid { width: 96px; font: 700 17px/1.3 var(--font-title); }
+.kid i { display: grid; place-items: center; width: 84px; height: 84px; margin: 0 auto 4px; border: var(--stroke); border-radius: 50% 46% 52% 48% / 48% 52% 46% 50%; background: var(--c); box-shadow: 3px 4px 0 var(--ink); }
+.kid.add i { background: none; border-style: dashed; box-shadow: none; font: 400 40px/1 var(--font-body); font-style: normal; color: var(--soft); }
+.kid small { display: block; font: 400 14px/1.2 var(--font-body); color: var(--soft); }
+.cap { margin-top: auto; font-size: 14px; color: var(--soft); }
+
+/* —— 伙伴 —— */
+.bd { display: block; width: 100%; overflow: visible; }
+.bd path, .bd circle, .bd ellipse { stroke: #2D2A3E; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.bd .nf { fill: none; } .bd .ns { stroke: none; }
+.bd .bd-all, .bd .pup, .bd .arm-r, .bd .ear, .bd .tail, .bd .tw, .bd .wing, .bd .sway, .bd .tail-l, .bd .flame { transform-box: fill-box; }
+.bd .bd-all { transform-origin: 50% 100%; animation: breathe 3.2s ease-in-out infinite; }
+.bd .pup { transform-origin: 50% 50%; animation: blink 4.5s infinite; }
+.bd .arm-r { transform-origin: 0% 100%; }
+.bd:hover .arm-r, .picked .bd .arm-r, #heroBuddy .bd .arm-r { animation: wave 1.6s ease-in-out infinite; }
+.bd.hop .bd-float { animation: hop 3.6s ease-in-out infinite; }
+.bd .ear { transform-origin: 50% 100%; animation: wiggle 3.6s ease-in-out infinite; }
+.bd .ear.r { animation-delay: .15s; }
+.bd .tail { transform-origin: 0% 100%; animation: flick .9s ease-in-out infinite alternate; }
+.bd .tw { transform-origin: 50% 50%; animation: twinkle 1.8s ease-in-out infinite; }
+.bd .tw.b { animation-delay: .6s; } .bd .tw.c { animation-delay: 1.2s; }
+.bd.fly .bd-float { animation: float 3s ease-in-out infinite; }
+.bd .orbit { transform-origin: 75px 88px; animation: spin 9s linear infinite; }
+.bd .halo { transform-origin: 75px 88px; animation: pulse 2.4s ease-in-out infinite; }
+.bd .wing.l { transform-origin: 100% 0%; animation: flap-l 3.4s ease-in-out infinite; }
+.bd .wing.r { transform-origin: 0% 0%; animation: flap-r 3.4s ease-in-out infinite; }
+.bd .sway { transform-origin: 0% 100%; animation: sway 1.4s ease-in-out infinite alternate; }
+.bd .tail-l { transform-origin: 100% 100%; animation: sway 1.1s ease-in-out infinite alternate; }
+.bd .flame { transform-origin: 50% 0%; animation: burn .35s ease-in-out infinite alternate; }
+.bd .beam { animation: beam 2.4s ease-in-out infinite; }
+.bd .lt { animation: lamp 1.5s steps(1) infinite; }
+.bd .lt.b { animation-delay: .3s; } .bd .lt.c { animation-delay: .6s; } .bd .lt.d { animation-delay: .9s; } .bd .lt.e { animation-delay: 1.2s; }
+@keyframes flap-l { 0%, 66%, 100% { transform: rotate(0); } 73% { transform: rotate(34deg); } 80% { transform: rotate(0); } 87% { transform: rotate(26deg); } 94% { transform: rotate(0); } }
+@keyframes flap-r { 0%, 66%, 100% { transform: rotate(0); } 73% { transform: rotate(-34deg); } 80% { transform: rotate(0); } 87% { transform: rotate(-26deg); } 94% { transform: rotate(0); } }
+@keyframes sway { from { transform: rotate(-9deg); } to { transform: rotate(11deg); } }
+@keyframes burn { from { transform: scaleY(.78); } to { transform: scaleY(1.12); } }
+@keyframes beam { 0%, 100% { opacity: .2; } 50% { opacity: .55; } }
+@keyframes lamp { 0% { fill: #fff; } 30% { fill: #FFC83D; } }
+@keyframes breathe { 50% { transform: scale(1.015, .975); } }
+@keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+@keyframes wave { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-22deg); } }
+@keyframes hop { 0%, 70%, 100% { transform: translateY(0); } 78% { transform: translateY(-14px); } 86% { transform: translateY(0); } 92% { transform: translateY(-6px); } }
+@keyframes wiggle { 0%, 60%, 100% { transform: rotate(0); } 70% { transform: rotate(-9deg); } 80% { transform: rotate(7deg); } 90% { transform: rotate(-4deg); } }
+@keyframes flick { from { transform: rotate(-6deg) scale(.94); } to { transform: rotate(8deg) scale(1.06); } }
+@keyframes twinkle { 0%, 100% { transform: scale(.3); opacity: .3; } 50% { transform: scale(1); opacity: 1; } }
+@keyframes float { 50% { transform: translateY(-9px); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pulse { 0%, 100% { transform: scale(.9); opacity: .18; } 50% { transform: scale(1.06); opacity: .38; } }
+@media (prefers-reduced-motion: reduce) { .bd * { animation: none !important; } }
+
+.buddies { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; margin-top: 22px; }
+.bcard { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 16px 8px 12px; background: var(--paper-2); border: var(--stroke); border-radius: var(--r-card); text-align: center; }
+.bcard .bd { width: 108px; }
+.bcard b { font: 700 22px/1.2 var(--font-title); }
+.bcard small { font-size: 13.5px; color: var(--soft); }
+.bcard em { font-style: normal; font-size: 13px; font-weight: 700; padding: 1px 10px; border-radius: 99px; border: 2px solid var(--ink); background: var(--tc); margin: 4px 0 2px; }
+.bcard.picked { background: #FFF1C9; box-shadow: var(--shadow); }
+.bcard.picked::after { content: "在首页"; position: absolute; top: -12px; right: 10px; padding: 1px 10px; background: var(--red); color: #fff; border: 2px solid var(--ink); border-radius: 99px; font-size: 13px; font-weight: 700; transform: rotate(4deg); }
+.bcard.locked { background: none; border-style: dashed; cursor: default; }
+.bcard.locked .bd { filter: brightness(0); opacity: .16; }
+.bcard.locked .bd * { animation: none !important; }
+.bhead { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 22px; }
+.bhead h3 { font: 700 26px/1.3 var(--font-title); margin-right: auto; }
+
+/* —— 规范 —— */
+.spec { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+.card { background: #fff; border: 2px solid var(--ink); border-radius: 16px; padding: 18px 20px; }
+.card h3 { font: 700 19px/1.3 var(--font-title); margin-bottom: 10px; }
+.sw { display: flex; flex-wrap: wrap; gap: 10px; }
+.sw span { width: 86px; font-size: 12.5px; line-height: 1.35; color: var(--soft); }
+.sw i { display: block; height: 48px; border: 2px solid var(--ink); border-radius: 12px 15px 11px 14px; margin-bottom: 4px; }
+.card ul { margin: 0; padding-left: 1.2em; }
+.card li { margin: 3px 0; }
+.type b { display: block; }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th, td { text-align: left; padding: 7px 10px 7px 0; border-bottom: 1px solid #E3DCCB; vertical-align: top; }
+th { color: var(--soft); font-weight: 400; }
+
+@media (max-width: 860px) {
+  .hero, .ink-body { grid-template-columns: 1fr; }
+  .places, .soon-row, .phones, .spec, .items { grid-template-columns: 1fr; }
+  .buddies { grid-template-columns: repeat(2, 1fr); }
+  .items .place.soon { min-height: 84px; }
+  .subject { grid-template-columns: 1fr; } .sub-name { flex-direction: row; padding: 8px; transform: none; } .more { padding-left: 0; }
+  .bar { flex-wrap: wrap; } .path { overflow-x: auto; }
+  .vtitle { writing-mode: horizontal-tb; height: auto; }
+}
+</style>
+</head>
+<body>
+
+<!-- 手抖滤镜：让插画线条不那么直 -->
+<svg width="0" height="0" style="position:absolute"><filter id="wob"><feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3.5"/></filter>
+<filter id="wash"><feGaussianBlur stdDeviation="5"/></filter></svg>
+
+<div class="doc">
+<header>
+  <h1>聪明岛 · 风格预览</h1>
+  <p>主方向：<b>科学手账</b>——像孩子的科学观察本：方格纸、铅笔线、马克笔色块、便签和胶带。内容按"科目 → 项目"两层组织，项目可以换自己的主题，下面用数独和书法各示范一个。</p>
+  <nav class="toc"><a href="#home">① 门户首页</a><a href="#sudoku">② 数独主题</a><a href="#ink">③ 书法主题（水墨）</a><a href="#entry">④ 进入方式</a><a href="#buddy">⑤ 伙伴屋</a><a href="#spec">⑥ 设计规范</a></nav>
+</header>
+
+<!-- ① 门户首页 -->
+<section class="sec" id="home">
+  <h2>① 门户首页</h2>
+  <p>按科目分区：左边是科目，右边是这个科目下的项目，一步就能进。每个科目一个固定颜色；项目卡片可以用自己的主题（书法是水墨）。</p>
+  <div class="screen">
+    <svg class="float doodle" style="right:30px;top:96px;width:74px;filter:url(#wob)" viewBox="0 0 80 80"><circle cx="40" cy="40" r="17"/><ellipse cx="40" cy="40" rx="35" ry="10" transform="rotate(-20 40 40)"/><circle cx="12" cy="14" r="2"/><path d="M66 62l3 6M69 62l-3 6"/></svg>
+    <svg class="float doodle" style="left:18px;bottom:18px;width:66px;filter:url(#wob)" viewBox="0 0 80 80"><circle cx="40" cy="40" r="5" fill="#2D2A3E"/><ellipse cx="40" cy="40" rx="32" ry="12"/><ellipse cx="40" cy="40" rx="32" ry="12" transform="rotate(60 40 40)"/><ellipse cx="40" cy="40" rx="32" ry="12" transform="rotate(120 40 40)"/></svg>
+
+    <div class="bar">
+      <div class="logo">
+        <svg viewBox="0 0 48 48" class="doodle" style="filter:url(#wob)"><path d="M4 36c6-4 12 4 20 0s14 4 20 0" stroke="#4FA8E0"/><path d="M10 33c2-10 9-15 15-15s12 5 13 15" fill="#6CBF5A"/><path d="M25 18V7"/><path d="M25 7c5 0 8 2 9 5-4-1-6-1-9 1" fill="#F2604A"/></svg>
+        聪明岛
+      </div>
+      <div class="chip"><span class="face"><svg width="22" height="22" viewBox="0 0 22 22" class="doodle"><circle cx="7" cy="9" r="1.2" fill="#2D2A3E"/><circle cx="15" cy="9" r="1.2" fill="#2D2A3E"/><path d="M6 14c3 3 7 3 10 0"/></svg></span>小宇 <small>一年级</small></div>
+      <div class="stars"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.2 6.6.8-4.9 4.6 1.3 6.7-5.9-3.4-5.9 3.4 1.3-6.7L2.5 9.5l6.6-.8z" fill="#FFC83D" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></svg>1280</div>
+      <button class="round" aria-label="声音"><svg width="24" height="24" viewBox="0 0 24 24" class="doodle"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9c1.5 2 1.5 4 0 6"/></svg></button>
+    </div>
+
+    <div class="hero">
+      <div class="mascot" id="heroBuddy" title="首页显示孩子选中的伙伴"></div>
+      <div class="bubble">
+        <h2>下午好，小宇！<br>今天想<span class="hl">探索</span>什么？</h2>
+        <p>再得 120 颗星，就能认识新伙伴啦。</p>
+      </div>
+      <div class="note">
+        <h3>今日任务</h3>
+        <ul><li><i></i>数独 · 今日一题<b>+50</b></li><li><i></i>写好 5 个字<b>+30</b></li></ul>
+      </div>
+    </div>
+
+    <!-- 科目分区：左边是科目名，右边是这个科目下的项目 -->
+    <div class="subject" style="--sc:#F2604A">
+      <div class="sub-name"><svg width="40" height="40" viewBox="0 0 40 40" class="doodle" style="filter:url(#wob)"><path d="M6 9c5-2 10-2 14 1 4-3 9-3 14-1v22c-5-2-10-2-14 1-4-3-9-3-14-1z" fill="#fff"/><path d="M20 10v22"/></svg><b>语文</b><small>1 个项目</small></div>
+      <div class="items">
+        <!-- 书法入口：直接套用水墨主题 -->
+        <button class="place theme-ink" style="--c:#F3EEE2;font-family:var(--font-body);color:var(--ink);border:2.5px solid #2D2A3E;border-radius:34px 26px 36px 28px / 26px 34px 28px 36px;box-shadow:5px 6px 0 #2D2A3E">
+          <span class="tag" style="font-family:var(--font-body)">今天还没写</span>
+          <span class="art" style="position:relative;width:100%"><span style="font:400 84px/1 var(--font-title)">永</span><span class="seal" style="position:absolute;right:4px;bottom:2px;width:40px;height:40px;font-size:15px;margin:0">每日<br>一练</span></span>
+          <h3>墨香书院</h3><p>硬笔书法 · 一笔一画写好字</p>
+        </button>
+        <div class="place soon"><h3>识字乐园</h3><p>建设中</p></div>
+        <div class="place soon"><h3>古诗小径</h3><p>建设中</p></div>
+      </div>
+    </div>
+    <div class="subject" style="--sc:#4FA8E0">
+      <div class="sub-name"><svg width="40" height="40" viewBox="0 0 40 40" class="doodle" style="filter:url(#wob)"><path d="M6 32L32 6l4 4L10 36z" fill="#fff"/><path d="M12 26l3 3M17 21l3 3M22 16l3 3M27 11l3 3"/><path d="M6 8h10M11 3v10"/></svg><b>数学</b><small>1 个项目</small></div>
+      <div class="items">
+        <button class="place" style="--c:#BFE2F7">
+          <span class="tag">玩到：激光森林</span>
+          <span class="art"><span class="board"><span>1</span><span>2</span><span>3</span><span>4</span><span>3</span><span class="q">?</span><span>1</span><span>2</span><span>2</span><span>1</span><span>4</span><span>3</span><span>4</span><span>3</span><span>2</span><span>1</span></span></span>
+          <h3>数独山谷</h3><p>数独 · 用小侦探的眼睛找数字</p>
+        </button>
+        <div class="place soon"><h3>口算码头</h3><p>建设中</p></div>
+        <div class="place soon"><h3>图形工坊</h3><p>建设中</p></div>
+      </div>
+    </div>
+    <div class="more">
+      <b>更多科目</b>
+      <span style="--sc:#9B7EDE">英语 · 即将开放</span>
+      <span style="--sc:#6CBF5A"><svg width="22" height="22" viewBox="0 0 130 120" class="doodle" style="stroke-width:9"><path d="M52 14h26M58 14v34L30 98c-3 6 1 12 8 12h54c7 0 11-6 8-12L72 48V14"/></svg>科学 · 即将开放</span>
+    </div>
+  </div>
+</section>
+
+<!-- ② 数独主题 -->
+<section class="sec" id="sudoku">
+  <h2>② 数学 › 数独：沿用门户风格，用数学的蓝色</h2>
+  <p>和门户最接近的一类。纸、线条、字体都不变，只把主色换成蓝色。顶栏多一个"回岛"按钮。</p>
+  <div class="screen theme-sudoku">
+    <div class="bar">
+      <button class="round" aria-label="回首页"><svg width="24" height="24" viewBox="0 0 24 24" class="doodle"><path d="M14 5l-7 7 7 7"/></svg></button>
+      <div class="logo" style="font-size:26px"><span class="crumb">数学 ›</span>数独山谷</div>
+      <div class="chip"><span class="face"></span>小宇</div>
+      <div class="stars"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.2 6.6.8-4.9 4.6 1.3 6.7-5.9-3.4-5.9 3.4 1.3-6.7L2.5 9.5l6.6-.8z" fill="#FFC83D"/></svg>1280</div>
+    </div>
+    <div class="path">
+      <div class="node" style="--c:#FFC83D"><i>★</i>数字小镇</div><div class="dash"></div>
+      <div class="node" style="--c:#6CBF5A"><i>2</i>激光森林</div><div class="dash"></div>
+      <div class="node lock"><i>3</i>侦探海湾</div><div class="dash"></div>
+      <div class="node lock"><i>4</i>六宫雪山</div><div class="dash"></div>
+      <div class="node lock"><i>5</i>九宫星空</div>
+    </div>
+    <div style="display:flex;gap:16px;justify-content:center;margin-top:22px;flex-wrap:wrap">
+      <button class="btn">继续闯关</button><button class="btn yellow">今日一题</button><button class="btn plain">自由练习</button>
+    </div>
+  </div>
+</section>
+
+<!-- ③ 书法主题 -->
+<section class="sec" id="ink">
+  <h2>③ 语文 › 硬笔书法：水墨主题</h2>
+  <p>宣纸、墨色、朱砂印章，标题用楷体，直角、细线、留白多。顶栏的结构和位置不变，孩子始终知道怎么回去。</p>
+  <div class="screen theme-ink">
+    <div class="bar">
+      <button class="round" aria-label="回首页"><svg width="24" height="24" viewBox="0 0 24 24" class="doodle" style="stroke-width:1.8"><path d="M14 5l-7 7 7 7"/></svg></button>
+      <div class="logo" style="font-size:28px;font-weight:600"><span class="crumb">语文 ›</span>墨香书院</div>
+      <div class="chip"><span class="face" style="font:600 18px/1 var(--font-title)">宇</span>小宇</div>
+      <div class="stars" style="font-size:19px">★ 1280</div>
+    </div>
+    <div class="ink-body">
+      <div class="vtitle"><small>第十二日</small>每天写好几个字<span class="seal">今日<br>功课</span></div>
+      <div class="tian"><div>永</div><div class="ghost">永</div><div class="ghost">永</div></div>
+      <div class="ink-side">
+        <h3>今天练"捺"</h3>
+        <p>先看范字，再描两遍，最后自己写。写完拍照给老师看。</p>
+        <button class="btn">开始练字</button>
+        <div style="height:12px"></div>
+        <button class="btn plain small">看上次的批改</button>
+      </div>
+    </div>
+    <svg class="mountain" viewBox="0 0 1000 150" preserveAspectRatio="none" style="filter:url(#wash)"><path d="M0 150V110C80 70 130 100 200 80S330 20 400 70s110 30 170 10 130-60 200-10 150 20 230 50v30z" fill="#1E1E1C" opacity=".22"/><path d="M0 150v-20c120-30 180 0 300-10s200-50 320-20 240 10 380 20v30z" fill="#1E1E1C" opacity=".3"/></svg>
+  </div>
+</section>
+
+<!-- ④ 进入方式 -->
+<section class="sec" id="entry">
+  <h2>④ 进入方式</h2>
+  <p>不拦人：先能玩，再慢慢补信息。登录的是家长，玩的是孩子。</p>
+  <div class="phones">
+    <div class="screen phone">
+      <svg width="120" height="110" viewBox="0 0 150 150" style="filter:url(#wob)"><path class="doodle" d="M30 88c0-34 20-58 45-58s45 24 45 58c0 30-20 44-45 44S30 118 30 88z" fill="#FFC83D"/><circle class="doodle" cx="58" cy="70" r="13" fill="#fff"/><circle class="doodle" cx="92" cy="70" r="13" fill="#fff"/><circle cx="60" cy="72" r="5" fill="#2D2A3E"/><circle cx="90" cy="72" r="5" fill="#2D2A3E"/><path class="doodle" d="M66 96c5 6 13 6 18 0"/></svg>
+      <h3>欢迎来到聪明岛</h3>
+      <p>边玩边学的小岛，没有广告。</p>
+      <button class="btn yellow">先玩玩看</button>
+      <button class="btn plain">注册 / 登录</button>
+      <p class="cap">游客：不用填任何信息，开放部分内容，进度只存在这台设备。</p>
+    </div>
+    <div class="screen phone">
+      <h3>家长注册</h3>
+      <p>注册后进度不会丢，还能攒星星。</p>
+      <div class="field">手机号或邮箱</div>
+      <div class="field">验证码 <b>获取验证码</b></div>
+      <button class="btn">注册并开始玩</button>
+      <p style="font-size:14px">孩子的资料可以以后再填</p>
+      <p class="cap">快捷模式：注册完直接进首页，自动建一个"小探险家"档案，并把游客进度并进来。</p>
+    </div>
+    <div class="screen phone">
+      <h3>今天谁来玩？</h3>
+      <div class="kids">
+        <div class="kid" style="--c:#FFC83D"><i><svg width="44" height="44" viewBox="0 0 22 22" class="doodle" style="stroke-width:1.6"><circle cx="7" cy="9" r="1" fill="#2D2A3E"/><circle cx="15" cy="9" r="1" fill="#2D2A3E"/><path d="M6 14c3 3 7 3 10 0"/></svg></i>小宇<small>一年级</small></div>
+        <div class="kid" style="--c:#F7B5C8"><i><svg width="44" height="44" viewBox="0 0 22 22" class="doodle" style="stroke-width:1.6"><path d="M5 9c1-1.5 3-1.5 4 0M13 9c1-1.5 3-1.5 4 0"/><path d="M7 14c2 2 6 2 8 0"/></svg></i>朵朵<small>三年级</small></div>
+        <div class="kid add"><i>+</i>添加孩子</div>
+      </div>
+      <p>只要昵称、头像和年级。</p>
+      <p class="cap">完整档案：一个家长账户下可以有多个孩子，积分和进度各自分开。只有一个孩子时跳过这一页。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ⑤ 伙伴屋 -->
+<section class="sec" id="buddy">
+  <h2>⑤ 伙伴屋</h2>
+  <p>积分到了就认识新伙伴；点一个已认识的伙伴，它就会出现在首页（可以点点看，上面的首页会跟着换）。每个伙伴外形都不一样，越往后造型越丰富、动作越多。这里示范 6 个。</p>
+  <div class="screen">
+    <div class="bar">
+      <button class="round" aria-label="回首页"><svg width="24" height="24" viewBox="0 0 24 24" class="doodle"><path d="M14 5l-7 7 7 7"/></svg></button>
+      <div class="logo" style="font-size:26px">伙伴屋</div>
+      <div class="stars"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.2 6.6.8-4.900 4.600 1.300 6.700-5.900-3.400-5.900 3.400 1.300-6.700L2.500 9.500l6.600-.8z" fill="#FFC83D"/></svg>1280</div>
+    </div>
+    <div class="bhead">
+      <h3>已经认识 4 位伙伴，<span class="hl">再得 720 颗星</span>认识飞飞</h3>
+      <button class="btn plain small" id="peek" aria-pressed="false">看看全部解锁后的样子</button>
+    </div>
+    <div class="buddies" id="buddies"></div>
+  </div>
+</section>
+
+<!-- ⑥ 设计规范 -->
+<section class="sec" id="spec">
+  <h2>⑥ 设计规范（草案）</h2>
+  <p>门户定义变量名，学科主题只改取值。</p>
+  <div class="spec">
+    <div class="card">
+      <h3>门户配色 · 科学手账</h3>
+      <div class="sw">
+        <span><i style="background:#FBF4E2"></i>纸 #FBF4E2</span><span><i style="background:#2D2A3E"></i>铅笔墨 #2D2A3E</span><span><i style="background:#F2604A"></i>番茄红 主按钮</span>
+        <span><i style="background:#FFC83D"></i>太阳黄 星星</span><span><i style="background:#4FA8E0"></i>天空蓝</span><span><i style="background:#6CBF5A"></i>叶子绿</span><span><i style="background:#9B7EDE"></i>葡萄紫</span>
+      </div>
+      <h3 style="margin-top:18px">书法配色 · 水墨</h3>
+      <div class="sw">
+        <span><i style="background:#F3EEE2;border-radius:3px"></i>宣纸 #F3EEE2</span><span><i style="background:#1E1E1C;border-radius:3px"></i>墨 #1E1E1C</span><span><i style="background:#6B665C;border-radius:3px"></i>淡墨 #6B665C</span><span><i style="background:#B5352A;border-radius:3px"></i>朱砂 #B5352A</span>
+      </div>
+    </div>
+    <div class="card type">
+      <h3>字体</h3>
+      <b style="font:700 30px/1.4 var(--font-title)">标题：手写感 今天想探索什么 123</b>
+      <span style="color:var(--soft);font-size:14px">预览用系统自带的手札体，只有苹果设备有。正式上线要内嵌一款可免费商用的手写字体。</span>
+      <b style="font:400 19px/1.6 var(--font-body);margin-top:8px">正文：圆体，清楚好认，孩子读起来不费力。</b>
+      <b style="font:600 30px/1.4 'Kaiti SC',STKaiti,KaiTi,serif;margin-top:8px">书法标题：楷体 一笔一画</b>
+      <h3 style="margin-top:16px">按钮</h3>
+      <div style="display:flex;gap:14px;flex-wrap:wrap"><button class="btn small">主要</button><button class="btn yellow small">奖励</button><button class="btn plain small">次要</button></div>
+    </div>
+    <div class="card">
+      <h3>手绘感从哪来</h3>
+      <ul>
+        <li>描边：深色铅笔线，粗细一致（2.5px）</li>
+        <li>形状：四个角大小不一，不用完美的圆角</li>
+        <li>阴影：实心错位，像剪纸贴上去，不用模糊阴影</li>
+        <li>底：方格纸；重点用荧光笔、便签、胶带</li>
+        <li>插画：单线条 + 一两块平涂颜色，线条略微抖动</li>
+        <li>点缀：行星、原子、烧瓶、尺子等科学小图案，少量、放在角落</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>哪些固定，哪些学科可以改</h3>
+      <table>
+        <tr><th>全站固定</th><td>顶栏的结构和位置、回首页的方式、积分的显示、按钮最小 48px、文字对比度</td></tr>
+        <tr><th>学科可改</th><td>纸张底纹、主色、标题字体、圆角和描边、插画风格</td></tr>
+        <tr><th>参考稿取了什么</th><td>大色块卡片分类、暖色底、圆润的大按钮、"引导 → 注册 → 首页"的流程</td></tr>
+        <tr><th>第二份参考稿（Quizly）</th><td>粗黑描边 + 平涂的贴纸式插画，和手绘方向一致，可作为以后画插图的标准；每个分类一个固定的浅色</td></tr>
+        <tr><th>没有取</th><td>写实风格的插图（和手绘方向不一致）；参考稿里的图片素材也不直接使用</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+</div>
+<script>
+// 伙伴：每个都是单独画的，外形各不相同；档位越高，会动的部件越多
+(function () {
+  var STAR = 'M0-7L1.8-1.8 7 0 1.8 1.800 0 7-1.800 1.800-7 0-1.800-1.800z';
+  var tw = function (x, y, k, s) { return '<g transform="translate(' + x + ' ' + y + ') scale(' + (s || 1) + ')"><path class="tw ' + k + '" d="' + STAR + '" fill="#FFC83D"/></g>'; };
+  var INK = '#2D2A3E';
+  var eye = function (x, y, r, px, py, pr) { return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#fff"/>'; };
+  var BUDDIES = [
+    // 豆豆：蛋形小机器人
+    { name: '豆豆', need: 0, tier: 1, fx: '',
+      art: '<path class="nf" d="M75 30V14"/><circle cx="75" cy="11" r="6" fill="#F2604A"/>' +
+        '<path class="nf" d="M30 92c-10 2-14 10-12 18"/><path class="nf arm-r" d="M120 92c10-4 16-12 14-22"/>' +
+        '<path d="M30 88c0-34 20-58 45-58s45 24 45 58c0 30-20 44-45 44S30 118 30 88z" fill="#FFC83D"/>' +
+        '<ellipse cx="75" cy="104" rx="26" ry="20" fill="#FFFDF6"/>' +
+        '<circle cx="58" cy="70" r="13" fill="#fff"/><circle cx="92" cy="70" r="13" fill="#fff"/>' +
+        '<g class="pup"><circle class="ns" cx="60" cy="72" r="5" fill="' + INK + '"/><circle class="ns" cx="90" cy="72" r="5" fill="' + INK + '"/></g>' +
+        '<path class="nf" d="M71 70h8"/><path class="nf" d="M66 97c5 6 13 6 18 0"/>' },
+    // 咕咕：猫头鹰，圆胖身子、大眼睛，会扑翅膀
+    { name: '咕咕', need: 200, tier: 1, fx: '',
+      art: '<path class="wing l" d="M38 70c-18 8-22 32-12 48 9-7 15-17 17-30z" fill="#6F7FD0"/><path class="wing r" d="M112 70c18 8 22 32 12 48-9-7-15-17-17-30z" fill="#6F7FD0"/>' +
+        '<path class="nf" d="M60 132v9M53 141h14M90 132v9M83 141h14" style="stroke:#E59A1C;stroke-width:3.5"/>' +
+        '<path d="M42 48L30 16l28 14z" fill="#6F7FD0"/><path d="M108 48l12-32-28 14z" fill="#6F7FD0"/>' +
+        '<path d="M75 26c-30 0-45 26-45 57 0 30 18 51 45 51s45-21 45-51c0-31-15-57-45-57z" fill="#8C9BE8"/>' +
+        '<ellipse cx="75" cy="108" rx="27" ry="23" fill="#F3EEFF"/>' +
+        '<path class="nf" d="M63 100l4 4 4-4M79 100l4 4 4-4M71 112l4 4 4-4"/>' +
+        '<circle cx="56" cy="66" r="18" fill="#fff"/><circle cx="94" cy="66" r="18" fill="#fff"/>' +
+        '<g class="pup"><circle class="ns" cx="59" cy="68" r="8" fill="' + INK + '"/><circle class="ns" cx="91" cy="68" r="8" fill="' + INK + '"/></g>' +
+        '<circle class="ns" cx="62" cy="65" r="2.500" fill="#fff"/><circle class="ns" cx="94" cy="65" r="2.500" fill="#fff"/>' +
+        '<path d="M68 78l7 11 7-11z" fill="#FFC83D"/>' },
+    // 喵喵：小猫，大脑袋小身子，尾巴会摇
+    { name: '喵喵', need: 600, tier: 2, fx: 'hop',
+      art: '<g class="sway"><path class="nf" d="M100 126c24 2 32-16 26-34" style="stroke-width:14"/><path class="nf" d="M100 126c24 2 32-16 26-34" style="stroke:#F7A54A;stroke-width:9"/></g>' +
+        '<path d="M50 134c-5-24 5-44 25-44s30 20 25 44z" fill="#F7A54A"/>' +
+        '<ellipse class="ns" cx="75" cy="118" rx="11" ry="15" fill="#FFF0DD"/><path class="nf" d="M65 134v-9M85 134v-9"/>' +
+        '<path class="ear" d="M40 50L33 12l30 18z" fill="#F7A54A"/><path class="ear r" d="M110 50l7-38-30 18z" fill="#F7A54A"/>' +
+        '<ellipse cx="75" cy="60" rx="42" ry="35" fill="#F7A54A"/>' +
+        '<path class="nf" d="M67 27v9M75 26v11M83 27v9"/>' +
+        '<g class="pup"><ellipse class="ns" cx="59" cy="58" rx="5" ry="7" fill="' + INK + '"/><ellipse class="ns" cx="91" cy="58" rx="5" ry="7" fill="' + INK + '"/></g>' +
+        '<circle class="ns" cx="47" cy="70" r="6" fill="#F2604A" opacity=".35"/><circle class="ns" cx="103" cy="70" r="6" fill="#F2604A" opacity=".35"/>' +
+        '<path d="M71 68h8l-4 5z" fill="#F7B5C8"/><path class="nf" d="M75 73c-2 6-9 6-11 2M75 73c2 6 9 6 11 2"/>' +
+        '<path class="nf" d="M36 62l-15-4M36 69l-15 3M114 62l15-4M114 69l15 3"/>' },
+    // 角角：小恐龙，侧面站着，背上有刺
+    { name: '角角', need: 1200, tier: 2, fx: 'hop',
+      art: '<path class="tail-l" d="M52 116c-20 4-36-4-44-22 13 6 26 4 38-8z" fill="#6CBF5A"/>' +
+        '<path d="M49 84l-13-7 14-5zM57 72l-10-11 15 1zM69 64l-5-13 13 6zM99 29l3-12 8 10z" fill="#FFC83D"/>' +
+        '<path class="nf" d="M62 130v12h11M86 130v12h11"/>' +
+        '<path d="M40 102c0-20 14-36 34-37 4 0 7 0 10 1V50c0-13 10-23 23-23s22 9 22 21-9 21-22 21h-3c2 8 3 18 3 30 0 20-14 34-33 34s-34-12-34-31z" fill="#6CBF5A"/>' +
+        '<ellipse class="ns" cx="78" cy="106" rx="17" ry="21" fill="#DDF5C8"/>' +
+        '<path class="nf arm-r" d="M100 86c9-1 14 3 15 9"/>' +
+        '<circle cx="110" cy="44" r="9" fill="#fff"/><g class="pup"><circle class="ns" cx="112" cy="45" r="4" fill="' + INK + '"/></g>' +
+        '<circle class="ns" cx="124" cy="40" r="1.500" fill="' + INK + '"/><circle class="ns" cx="99" cy="57" r="5" fill="#F2604A" opacity=".4"/>' +
+        '<path class="nf" d="M107 59c6 3 13 2 18-3"/>' },
+    // 飞飞：小火箭，尾焰会跳，身边有星光
+    { name: '飞飞', need: 2000, tier: 3, fx: 'fly',
+      art: '<g class="flame"><path d="M61 116c0 15 6 26 14 32 8-6 14-17 14-32z" fill="#FFC83D"/><path class="ns" d="M68 116c0 9 3 16 7 20 4-4 7-11 7-20z" fill="#F2604A"/></g>' +
+        '<path d="M50 90c-13 6-19 19-17 34l19-10z" fill="#F2604A"/><path d="M100 90c13 6 19 19 17 34l-19-10z" fill="#F2604A"/>' +
+        '<path d="M75 8c-18 14-27 39-27 64 0 16 3 31 8 46h38c5-15 8-30 8-46 0-25-9-50-27-64z" fill="#FFFDF6"/>' +
+        '<path d="M75 8c-9 7-16 17-21 29h42c-5-12-12-22-21-29z" fill="#F2604A"/>' +
+        '<circle cx="75" cy="68" r="18" fill="#BFE2F7"/>' +
+        '<g class="pup"><circle class="ns" cx="68" cy="65" r="3.500" fill="' + INK + '"/><circle class="ns" cx="82" cy="65" r="3.500" fill="' + INK + '"/></g>' +
+        '<path class="nf" d="M68 74c3 4 11 4 14 0"/><path class="nf" d="M50 100h50"/>',
+      front: tw(22, 40, 'a', 1.2) + tw(132, 30, 'b', 1) + tw(136, 104, 'c', 1.3) },
+    // 星星：飞碟里的小外星人，灯会闪，有光束和环绕的星星
+    { name: '星星', need: 6500, tier: 4, fx: 'fly',
+      back: '<circle class="halo ns" cx="75" cy="88" r="66" fill="#FFC83D"/>',
+      art: '<path class="beam ns" d="M58 94L38 148h74L92 94z" fill="#FFC83D"/>' +
+        '<ellipse cx="75" cy="92" rx="30" ry="9" fill="#5B43B8"/>' +
+        '<path class="nf" d="M75 44v-8"/><circle cx="75" cy="34" r="3" fill="#F2604A"/>' +
+        '<ellipse cx="75" cy="58" rx="15" ry="14" fill="#6CBF5A"/>' +
+        '<g class="pup"><ellipse class="ns" cx="69" cy="57" rx="3.500" ry="5" fill="' + INK + '"/><ellipse class="ns" cx="81" cy="57" rx="3.500" ry="5" fill="' + INK + '"/></g>' +
+        '<path class="nf" d="M71 65c2 2 6 2 8 0"/>' +
+        '<path d="M45 76c0-26 13-44 30-44s30 18 30 44z" fill="#BFE2F7" fill-opacity=".45"/>' +
+        '<ellipse cx="75" cy="80" rx="60" ry="17" fill="#7A5CE0"/>' +
+        '<circle class="lt a" cx="30" cy="80" r="4.500" fill="#FFC83D"/><circle class="lt b" cx="52" cy="87" r="4.500" fill="#FFC83D"/><circle class="lt c" cx="75" cy="89" r="4.500" fill="#FFC83D"/><circle class="lt d" cx="98" cy="87" r="4.500" fill="#FFC83D"/><circle class="lt e" cx="120" cy="80" r="4.500" fill="#FFC83D"/>',
+      front: '<g class="orbit">' + tw(75, 14, 'a', 1.2) + tw(142, 112, 'b', 1) + tw(10, 114, 'c', 1.1) + '</g>' }
+  ];
+  var TIER = ['', '普通', '活泼', '闪亮', '传说'], TC = ['', '#fff', '#CDEBC4', '#BFE2F7', '#FFC83D'];
+  var points = 1280, picked = 0, peek = false;
+
+  function draw(b) {
+    return '<svg class="bd ' + b.fx + '" viewBox="0 0 150 150" role="img" aria-label="' + b.name + '">' + (b.back || '') +
+      '<g class="bd-float"><g class="bd-all">' + b.art + '</g></g>' + (b.front || '') + '</svg>';
+  }
+  function render() {
+    document.getElementById('heroBuddy').innerHTML = draw(BUDDIES[picked]);
+    var box = document.getElementById('buddies'); box.innerHTML = '';
+    BUDDIES.forEach(function (b, i) {
+      var open = peek || points >= b.need;
+      var el = document.createElement('button');
+      el.className = 'bcard' + (open ? '' : ' locked') + (i === picked ? ' picked' : '');
+      el.disabled = !open; el.style.setProperty('--tc', TC[b.tier]);
+      el.setAttribute('aria-pressed', String(i === picked));
+      el.innerHTML = draw(b) + '<b>' + (open ? b.name : '？？') + '</b><em>' + TIER[b.tier] + '</em><small>' +
+        (points >= b.need ? '已认识' : '还差 ' + (b.need - points) + ' 颗星') + '</small>';
+      el.onclick = function () { picked = i; render(); };
+      box.appendChild(el);
+    });
+  }
+  document.getElementById('peek').onclick = function () {
+    peek = !peek; if (!peek && points < BUDDIES[picked].need) picked = 0;
+    this.textContent = peek ? '回到现在的进度' : '看看全部解锁后的样子';
+    this.setAttribute('aria-pressed', String(peek)); render();
+  };
+  render();
+})();
+</script>
+</body>
+</html>

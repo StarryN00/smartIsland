@@ -1,0 +1,13 @@
+# 依赖和构建产物
+node_modules
+.next
+*.tsbuildinfo
+next-env.d.ts
+# 数据：数据库和孩子的作业照片，绝不提交
+storage/
+# 本机配置和密钥
+.env.local
+.env*.local
+# 由同步脚本生成
+portal/public/play/
+.DS_Store

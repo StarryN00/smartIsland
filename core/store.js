@@ -1,0 +1,59 @@
+/* 存档：所有数据只存在这台设备的浏览器里，不联网。 */
+window.Island = window.Island || {};
+(function (Island) {
+  'use strict';
+  const KEY = 'smart-island:v1';
+
+  const fresh = () => ({
+    points: 0,          // 总积分，只增不减
+    pet: 0,             // 当前陪伴的伙伴
+    settings: { voice: true, sound: true, unlockAll: false },
+    days: {},           // 每天的积分和时长：{ '2026-01-01': { points, seconds } }
+    games: {},          // 每个游戏自己的数据，互不干扰
+  });
+
+  const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+
+  /** 把读到的内容补齐成完整存档；格式不对返回 null */
+  function normalize(raw) {
+    if (!isObj(raw) || !Number.isFinite(raw.points)) return null;
+    const base = fresh();
+    return {
+      points: Math.max(0, Math.floor(raw.points)),
+      pet: Number.isInteger(raw.pet) && raw.pet >= 0 ? raw.pet : 0,
+      settings: Object.assign(base.settings, isObj(raw.settings) ? raw.settings : {}),
+      days: isObj(raw.days) ? raw.days : {},
+      games: isObj(raw.games) ? raw.games : {},
+    };
+  }
+
+  let data = fresh();
+  try { data = normalize(JSON.parse(localStorage.getItem(KEY))) || data; } catch (e) { /* 存档坏了就重新开始 */ }
+
+  const store = {
+    get data() { return data; },
+    save() {
+      try { localStorage.setItem(KEY, JSON.stringify(data)); }
+      catch (e) { console.warn('存档失败', e); }
+    },
+    game(id) { return data.games[id] || (data.games[id] = {}); },
+    dayKey(date = new Date()) {
+      const p = n => String(n).padStart(2, '0');
+      return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}`;
+    },
+    today() {
+      const k = store.dayKey();
+      return data.days[k] || (data.days[k] = { points: 0, seconds: 0 });
+    },
+    reset() { data = fresh(); store.save(); },
+    exportText: () => JSON.stringify(data),
+    importText(text) {
+      let next = null;
+      try { next = normalize(JSON.parse(text)); } catch (e) { /* 下面统一处理 */ }
+      if (!next) return false;
+      data = next; store.save();
+      return true;
+    },
+  };
+  Island.store = store;
+})(window.Island);

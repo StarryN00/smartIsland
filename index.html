@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#BFE6F2">
+<title>聪明岛</title>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="games/sudoku/sudoku.css">
+</head>
+<body>
+<div id="app"></div>
+
+<!-- 平台：存档、声音、伙伴、路由。用普通脚本而不是 ES 模块，这样双击就能打开 -->
+<script src="core/store.js"></script>
+<script src="audio/pack.js"></script>
+<script src="core/sound.js"></script>
+<script src="core/ui.js"></script>
+<script src="core/app.js"></script>
+
+<!-- 游戏：新增一个游戏，就在这里加上它的脚本 -->
+<script src="games/sudoku/engine.js"></script>
+<script src="games/sudoku/analysis.js"></script>
+<script src="games/sudoku/levels.js"></script>
+<script src="games/sudoku/lines.js"></script>
+<script src="games/sudoku/game.js"></script>
+
+<script>Island.start();</script>
+</body>
+</html>

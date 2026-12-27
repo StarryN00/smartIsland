@@ -1,0 +1,40 @@
+{
+  "name": "calligraphy",
+  "version": "0.1.0",
+  "private": true,
+  "description": "儿童硬笔书法练习网站（家用、本地运行）",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "next dev -p 3210",
+    "build": "next build",
+    "start": "next start -H 0.0.0.0 -p 3210",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "build:chars": "node scripts/build-chars.ts",
+    "build:words": "node scripts/build-words.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "hanzi-writer-data": "^2.0.1",
+    "next": "^16.5.3",
+    "openai": "^7.82.1",
+    "pdf-lib": "^1.17.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sharp": "^0.35.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "cnchar": "^3.2.6",
+    "cnchar-order": "^3.2.6",
+    "cnchar-radical": "^3.2.6",
+    "typescript": "^7.1.2",
+    "vitest": "^4.1.12"
+  },
+  "type": "module"
+}
