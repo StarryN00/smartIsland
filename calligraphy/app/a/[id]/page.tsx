@@ -1,25 +1,25 @@
 import { url } from '@/lib/base'
-import { notFound, redirect } from 'next/navigation'
+import { redirect } from 'next/navigation'
 import { swap } from '@/app/actions'
 import { Top } from '@/components/Bits'
 import { CharCard } from '@/components/CharCard'
 import { Upload } from '@/components/Upload'
+import { requireAssignment } from '@/lib/auth'
 import { aiStatus } from '@/lib/ai'
 import { getChar } from '@/lib/chars'
 import { DIM } from '@/lib/dims'
 import { notebookSvg } from '@/lib/sheet'
 import { glyph } from '@/lib/glyph'
-import { assignment, focusOf, items, latestAnalysis, photos, sheetInput, wordOf } from '@/lib/repo'
+import { focusOf, items, latestAnalysis, photos, sheetInput, wordOf } from '@/lib/repo'
 
 export const dynamic = 'force-dynamic'
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
-  const a = assignment(Number((await params).id))
-  if (!a) notFound()
+  const a = await requireAssignment((await params).id)
   if (a.status === 'done') redirect(`/a/${a.id}/result`)
   const focus = focusOf(a), sent = photos(a.id), last = latestAnalysis(a.id)
   return <>
-    <Top back={`/c/${a.child_id}`} label="返回" />
+    <Top back="/" label="返回" />
     <h1>第 {a.seq} 次练字</h1>
     {focus.length ? <section className="focus"><h2>这次重点练</h2><ul>{focus.map(d => <li key={d}><b>{DIM[d].name}</b>{DIM[d].tip}</li>)}</ul></section>
       : <p className="lead">{a.kind === 'diagnostic' ? '这次先看看你现在写得怎么样，照平时的样子写就好。' : '上次写得很好，这次练一些新字。'}</p>}

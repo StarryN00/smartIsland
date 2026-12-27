@@ -10,18 +10,18 @@ function YesNo({ name, legend, value, note }: { name: string; legend: string; va
 }
 
 const NAMES = ['一', '二', '三', '四', '五', '六']
-export function ChildForm({ action, literacy, child, submit }: {
+export function ChildForm({ action, literacy, child, grade: first, submit }: {
   action: (s: FormState, f: FormData) => Promise<FormState>
   literacy: Record<number, number>
-  child?: { nickname: string; grade: number; literacy: number; char_count: number; repeats: number; grid: string; warmup: number; words: number }
+  /** 门户里填过的年级 */
+  grade?: number | null
+  child?: { grade: number; literacy: number; char_count: number; repeats: number; grid: string; warmup: number; words: number }
   submit: string
 }) {
   const [state, run, busy] = useActionState(action, {})
-  const [grade, setGrade] = useState(child?.grade ?? 1)
-  const [known, setKnown] = useState(String(child?.literacy ?? literacy[1]))
-  const [name, setName] = useState(child?.nickname ?? '')
+  const [grade, setGrade] = useState(child?.grade ?? first ?? 1)
+  const [known, setKnown] = useState(String(child?.literacy ?? literacy[grade]))
   return <form action={run} className="form">
-    <label>昵称<input name="nickname" value={name} onChange={e => setName(e.target.value)} maxLength={12} required autoComplete="off" /></label>
     <fieldset><legend>年级</legend>
       <div className="pick">
         {NAMES.map((n, i) => <label key={n}><input type="radio" name="grade" value={i + 1} checked={grade === i + 1}

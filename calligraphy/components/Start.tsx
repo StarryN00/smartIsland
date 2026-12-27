@@ -3,8 +3,8 @@ import { useActionState, useState } from 'react'
 import { begin, type FormState } from '@/app/actions'
 
 /** 开始一份作业。还没出题时，家长可以先填学校在学的字 */
-export function Start({ childId, open, label }: { childId: number; open: boolean; label: string }) {
-  const [state, run, busy] = useActionState<FormState, FormData>(begin.bind(null, childId), {})
+export function Start({ open, label }: { open: boolean; label: string }) {
+  const [state, run, busy] = useActionState<FormState, FormData>(begin, {})
   const [text, setText] = useState('')
   return <form action={run} className="start">
     {!open && <label>学校在学的字（可以不填）

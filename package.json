@@ -9,6 +9,8 @@
     "build": "npm run build --workspaces --if-present",
     "start": "node tools/run-all.mjs start",
     "test": "node --test tests/*.test.js && npm test --workspaces --if-present",
+    "invite": "node tools/account.mts invite",
+    "reset-password": "node tools/account.mts reset-password",
     "typecheck": "npm run typecheck --workspaces --if-present"
   }
 }

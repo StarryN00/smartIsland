@@ -220,7 +220,7 @@ CREATE TABLE login_attempts (
 | 已登录、未选孩子 | 有会话，`kid_id` 为空 | 只能去"谁来玩"或家长中心 |
 | 已登录、已选孩子 | 有会话，`kid_id` 有值 | 全部功能 |
 
-家长中心另需"家长解锁"：重新输入一次密码，15 分钟内有效（`sessions.parent_until`）。
+家长中心另需"家长解锁"：重新输入一次密码，15 分钟内有效（`sessions.parent_until`）。刚注册或登录时已经输过密码，所以直接解锁 15 分钟；家长中心有「锁上，交给孩子」可以提前锁。
 
 ### 4.2 页面与流程
 
@@ -298,7 +298,7 @@ requireKid(): { account, kid }                 // 没选孩子 → 跳 /who（�
 这一期没有邮件和短信，所以不做自助找回。提供脚本：
 
 ```bash
-npm --prefix portal run reset-password -- <账号>
+npm run reset-password -- <账号>
 ```
 
 脚本生成一个临时密码打印出来，并删除该账户的全部会话。登录页写一句"忘记密码请联系管理员"。
@@ -490,7 +490,8 @@ window.__ISLAND_BOOT__ = {
 | `GUEST_SECRET` | 给游客试玩 Cookie 签名的密钥 | 不设时自动生成，存在 `STORAGE_DIR/guest-secret` |
 | `CALLIGRAPHY_URL` | 门户转发书法的目标地址。构建时写死，改了要重新 build | `http://127.0.0.1:3210` |
 | `REGISTRATION` | `open` / `invite` / `closed` | `invite` |
-| `INVITE_CODE` | 邀请码 | 无；`invite` 模式下不设则拒绝启动 |
+| `INVITE_CODE` | 邀请码 | 不设时自动生成，存在 `STORAGE_DIR/invite-code`，用 `npm run invite` 查看 |
+| `AI_DAILY_LIMIT` | 每个孩子每天最多用几次 AI 批改 | 5 |
 | `AI_*` | 书法批改，沿用现有变量 | 不开启 |
 
 - 运行：Node 24 以上。门户端口 3200（对外），书法端口 3210（只监听本机，不对外）。每个应用只跑一个实例，全部在同一台机器上。根目录提供 `npm run dev` 和 `npm start`，一次把两个应用都启动。
@@ -513,12 +514,17 @@ window.__ISLAND_BOOT__ = {
 ### 阶段 1：门户外壳（没有账户）（已完成）
 
 > 数独和单机版的伙伴也在这一步换成了新的（原计划在阶段 3），否则门户和数独里的伙伴对不上。
-> `packages/platform/registry.ts` 里的 `ACCOUNTS_READY` 目前是 `false`：注册、登录页显示"还在做"，书法暂时不上锁。**阶段 2 完成时要改成 `true`**，并让书法自己校验登录。
+> 当时用的临时开关 `ACCOUNTS_READY` 在阶段 2 已经去掉。
 
 - 首页、欢迎页、伙伴屋（数据暂时读本机存档）；注册表；数独同步脚本，数独以游客方式在 `/play/sudoku/` 运行；游客试玩 3 天。
 - **验收**：从 `/` 能进数独并正常玩；首页样子和风格预览一致；手机和平板宽度下不错位；把试玩开始时间改到 3 天前，首页和 `/play/sudoku/` 都跳到欢迎页并提示注册，篡改 Cookie 内容无效。
 
-### 阶段 2：账户和孩子
+### 阶段 2：账户和孩子（已完成）
+
+> - 账户逻辑在 `packages/platform/auth.ts`，不依赖 Next；取 Cookie 和跳转在各应用的 `lib/auth.ts`。
+> - `point_events`、`daily_stats`、`progress` 三张表还没建，阶段 3 用到时再加。
+> - 登录后，**数独的进度、积分、伙伴仍存在当前设备的浏览器里，同一台设备上的几个孩子共用**，阶段 3 改成跟着孩子走。
+> - 给 AI 参考的「家长改分记录」只取自己家的，不同账户互不影响。
 
 - 第 3 节的表；注册、登录、退出、会话、限流；"谁来玩"、添加孩子；家长解锁；书法改用共用数据库、接入登录和权限；旧数据迁移脚本；重置密码脚本。
 - **验收**：

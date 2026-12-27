@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server'
 import { savePhoto } from '@/lib/files'
-import { fail, sameSite } from '@/lib/http'
-import { assignment, latestAnalysis } from '@/lib/repo'
+import { apiAssignment, fail, sameSite } from '@/lib/http'
+import { latestAnalysis } from '@/lib/repo'
 
-export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const bad = sameSite(req)
+export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  const foreign = sameSite(req)
+  if (foreign) return foreign
+  const { a, bad } = await apiAssignment(ctx)
   if (bad) return bad
-  const a = assignment(Number((await params).id))
-  if (!a) return fail(new Error('没有找到这份作业'), 404)
   if (a.status === 'done' || latestAnalysis(a.id)?.status === 'running') return fail(new Error('这份作业已经交过了'), 409)
   try {
     const file = (await req.formData()).get('file')

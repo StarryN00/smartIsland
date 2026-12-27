@@ -1,10 +1,13 @@
 import { TRIAL_DAYS } from '@island/platform/guest'
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
 import { BuddyPic } from '@/components/BuddyPic'
+import { getSession } from '@/lib/auth'
 import { guestTrial } from '@/lib/guest'
 import { begin } from './actions'
 
 export default async function Welcome() {
+  if (await getSession()) redirect('/')
   const t = await guestTrial(), over = !!t?.expired
   return <main className="door"><section className="phone is-active">
     <BuddyPic id="owl" />

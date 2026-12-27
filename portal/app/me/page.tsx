@@ -1,8 +1,8 @@
 import { BuddyHouse } from '@/components/BuddyHouse'
 import { TopBar } from '@/components/TopBar'
-import { requireTrial } from '@/lib/guest'
+import { requireVisitor } from '@/lib/auth'
 
 export default async function Me() {
-  const trial = await requireTrial()
-  return <main><TopBar title="伙伴屋" daysLeft={trial.daysLeft} /><BuddyHouse /></main>
+  const v = await requireVisitor()
+  return <main><TopBar title="伙伴屋" kid={v.kid && { nickname: v.kid.nickname, avatar: v.kid.avatar }} daysLeft={v.daysLeft} /><BuddyHouse /></main>
 }

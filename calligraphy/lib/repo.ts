@@ -9,7 +9,7 @@ import { parseWanted, type Word } from './words'
 
 export interface Child { id: number; nickname: string; grade: number; literacy: number; char_count: number; repeats: number; grid: 'tian' | 'mi'; warmup: number; words: number }
 export interface Assignment {
-  id: number; child_id: number; seq: number; kind: 'diagnostic' | 'targeted'; status: 'todo' | 'done'
+  id: number; kid_id: number; seq: number; kind: 'diagnostic' | 'targeted'; status: 'todo' | 'done'
   focus: string; repeats: number; grid: 'tian' | 'mi'; grade: number; analysis_id: number | null; created_at: string; done_at: string | null
 }
 export interface Item { id: number; assignment_id: number; idx: number; char: string; kind: string; dim: DimId | null; stroke: number | null; reason: string; word: string | null }
@@ -18,20 +18,26 @@ export interface Analysis { id: number; assignment_id: number; status: 'running'
 export interface Evaluation { item_id: number | null; dim: DimId; score: number }
 export interface Feedback { item_id: number; praise: string | null; problem: string | null; tip: string | null; best: number | null }
 
-export const children = () => all<Child>('SELECT * FROM children ORDER BY id')
-export const child = (id: number) => one<Child>('SELECT * FROM children WHERE id = ?', id)
+/** 孩子的书法档案。没建过档案时返回 undefined。id 就是平台里孩子的 id */
+export const child = (kidId: number) => one<Child>(`SELECT k.id, k.nickname, COALESCE(k.grade, 1) grade, p.literacy, p.char_count, p.repeats, p.grid, p.warmup, p.words
+  FROM calligraphy_profiles p JOIN kids k ON k.id = p.kid_id WHERE k.id = ? AND k.deleted_at IS NULL`, kidId)
+
+// 按 id 或文件名取数据时，只用下面这几个，它们会确认数据属于这个账户的孩子
+const MINE = 'JOIN kids k ON k.id = a.kid_id AND k.deleted_at IS NULL AND k.account_id = ?'
+export const myAssignment = (accountId: number, id: number) => one<Assignment>(`SELECT a.* FROM assignments a ${MINE} WHERE a.id = ?`, accountId, id)
+export const myPhoto = (accountId: number, id: number) => one<Photo>(`SELECT p.* FROM photos p JOIN assignments a ON a.id = p.assignment_id ${MINE} WHERE p.id = ?`, accountId, id)
+export const isMyImage = (accountId: number, file: string) => !!one(`SELECT 1 FROM (SELECT assignment_id, file FROM photos UNION ALL SELECT assignment_id, file FROM crops) f
+  JOIN assignments a ON a.id = f.assignment_id ${MINE} WHERE f.file = ?`, accountId, file)
 
 const clamp = (v: unknown, lo: number, hi: number, dflt: number) => {
   const n = Math.round(Number(v))
   return Number.isFinite(n) && String(v ?? '').trim() !== '' ? Math.min(hi, Math.max(lo, n)) : dflt
 }
-/** 整理表单里的孩子信息，越界的值收回合理范围 */
-export function cleanChild(f: Record<string, unknown>) {
-  const nickname = String(f.nickname ?? '').trim().slice(0, 12)
-  if (!nickname) throw new Error('请填写昵称')
+/** 整理表单里的练习设置，越界的值收回合理范围 */
+export function cleanProfile(f: Record<string, unknown>) {
   const grade = clamp(f.grade, 1, 6, 1)
   return {
-    nickname, grade,
+    grade,
     literacy: clamp(f.literacy, 100, 3500, LITERACY[grade]),
     char_count: clamp(f.char_count, 5, 20, grade <= 2 ? 8 : grade <= 4 ? 10 : 12),
     repeats: clamp(f.repeats, 3, 8, grade <= 2 ? 5 : 4),
@@ -40,19 +46,19 @@ export function cleanChild(f: Record<string, unknown>) {
     words: clamp(f.words, 0, 1, 1),
   }
 }
-export function createChild(f: Record<string, unknown>): number {
-  const c = cleanChild(f)
-  return run('INSERT INTO children (nickname, grade, literacy, char_count, repeats, grid, warmup, words) VALUES (?,?,?,?,?,?,?,?)',
-    c.nickname, c.grade, c.literacy, c.char_count, c.repeats, c.grid, c.warmup, c.words)
-}
-export function updateChild(id: number, f: Record<string, unknown>) {
-  const c = cleanChild(f)
-  run('UPDATE children SET nickname=?, grade=?, literacy=?, char_count=?, repeats=?, grid=?, warmup=?, words=? WHERE id=?',
-    c.nickname, c.grade, c.literacy, c.char_count, c.repeats, c.grid, c.warmup, c.words, id)
+/** 新建或更新书法档案。年级是全站共用的，存回孩子档案 */
+export function saveProfile(kidId: number, f: Record<string, unknown>) {
+  const c = cleanProfile(f)
+  tx(() => {
+    run('UPDATE kids SET grade = ? WHERE id = ?', c.grade, kidId)
+    run(`INSERT INTO calligraphy_profiles (kid_id, literacy, char_count, repeats, grid, warmup, words) VALUES (?,?,?,?,?,?,?)
+      ON CONFLICT (kid_id) DO UPDATE SET literacy=excluded.literacy, char_count=excluded.char_count, repeats=excluded.repeats, grid=excluded.grid, warmup=excluded.warmup, words=excluded.words`,
+      kidId, c.literacy, c.char_count, c.repeats, c.grid, c.warmup, c.words)
+  })
 }
 
 export const assignment = (id: number) => one<Assignment>('SELECT * FROM assignments WHERE id = ?', id)
-export const assignments = (childId: number) => all<Assignment>('SELECT * FROM assignments WHERE child_id = ? ORDER BY seq DESC', childId)
+export const assignments = (childId: number) => all<Assignment>('SELECT * FROM assignments WHERE kid_id = ? ORDER BY seq DESC', childId)
 export const items = (id: number) => all<Item>('SELECT * FROM items WHERE assignment_id = ? ORDER BY idx', id)
 export const photos = (id: number) => all<Photo>('SELECT * FROM photos WHERE assignment_id = ? ORDER BY id', id)
 export const crops = (id: number) => new Map(all<{ item_id: number; file: string }>('SELECT item_id, file FROM crops WHERE assignment_id = ?', id).map(r => [r.item_id, r.file]))
@@ -68,14 +74,14 @@ export const history = (childId: number) => all<ScoreRow>(`
   SELECT a.seq, i.char, e.dim, e.score FROM assignments a
   JOIN evaluations e ON e.analysis_id = a.analysis_id
   LEFT JOIN items i ON i.id = e.item_id AND i.kind <> 'drill'
-  WHERE a.child_id = ? AND a.status = 'done'
+  WHERE a.kid_id = ? AND a.status = 'done'
     AND NOT EXISTS (SELECT 1 FROM items w WHERE w.id = e.item_id AND w.kind = 'warmup') ORDER BY a.seq, e.id`, childId)
 
 /** 取当前没写完的作业；没有就按薄弱项出一份新的。wanted 是家长填的学校在学的字 */
 export function currentAssignment(childId: number, wanted = ''): number {
   const school = parseWanted(wanted)
   return tx(() => {
-    const open = one<{ id: number }>(`SELECT id FROM assignments WHERE child_id = ? AND status = 'todo' ORDER BY seq DESC`, childId)
+    const open = one<{ id: number }>(`SELECT id FROM assignments WHERE kid_id = ? AND status = 'todo' ORDER BY seq DESC`, childId)
     if (open) return open.id
     const c = child(childId)
     if (!c) throw new Error('没有找到这个孩子')
@@ -84,11 +90,11 @@ export function currentAssignment(childId: number, wanted = ''): number {
 }
 
 function create(c: Child, wanted: { char: string; word: Word | null }[]): number {
-  const list = all<{ id: number }>('SELECT id FROM assignments WHERE child_id = ? ORDER BY seq DESC', c.id)
+  const list = all<{ id: number }>('SELECT id FROM assignments WHERE kid_id = ? ORDER BY seq DESC', c.id)
   const past = list.map(a => items(a.id).filter(isCharItem).map(i => i.char))
   const plan = compose({ literacy: c.literacy, count: c.char_count, history: history(c.id), past, wanted, warmup: !!c.warmup, words: !!c.words })
-  const seq = (one<{ m: number | null }>('SELECT MAX(seq) m FROM assignments WHERE child_id = ?', c.id)?.m ?? 0) + 1
-  const id = run('INSERT INTO assignments (child_id, seq, kind, focus, repeats, grid, grade) VALUES (?,?,?,?,?,?,?)',
+  const seq = (one<{ m: number | null }>('SELECT MAX(seq) m FROM assignments WHERE kid_id = ?', c.id)?.m ?? 0) + 1
+  const id = run('INSERT INTO assignments (kid_id, seq, kind, focus, repeats, grid, grade) VALUES (?,?,?,?,?,?,?)',
     c.id, seq, plan.kind, JSON.stringify(plan.focus), c.repeats, c.grid, c.grade)
   plan.items.forEach((i, idx) => run('INSERT INTO items (assignment_id, idx, char, kind, dim, stroke, reason, word) VALUES (?,?,?,?,?,?,?,?)',
     id, idx, i.char, i.kind, i.dim, i.stroke, i.reason, i.word && JSON.stringify(i.word)))
@@ -104,13 +110,13 @@ export function replaceAssignment(id: number): number {
     // 家长指定的字要留着，只换其他的
     const school = items(id).filter(i => i.kind === 'school').map(i => ({ char: i.char, word: wordOf(i) }))
     run('DELETE FROM assignments WHERE id = ?', id)
-    return create(child(a.child_id)!, school)
+    return create(child(a.kid_id)!, school)
   })
 }
 
 export function sheetInput(a: Assignment): SheetInput {
   return {
-    assignmentId: a.id, seq: a.seq, nickname: child(a.child_id)!.nickname, date: a.created_at.slice(0, 10),
+    assignmentId: a.id, seq: a.seq, nickname: child(a.kid_id)!.nickname, date: a.created_at.slice(0, 10),
     focus: focusOf(a).map(d => DIM[d].name), grade: a.grade, repeats: a.repeats, grid: a.grid,
     items: items(a.id).map(i => ({ id: i.id, char: i.char, stroke: i.stroke, word: wordOf(i), warmup: i.kind === 'warmup' })),
   }
@@ -178,20 +184,25 @@ export interface Correction { id: number; char: string | null; dim: DimId; old_s
 export const corrections = (childId: number, limit = 50) => all<Correction>(`
   SELECT c.*, i.char, a.seq, (
     SELECT AVG(e.score) FROM assignments b JOIN evaluations e ON e.analysis_id = b.analysis_id
-    WHERE b.child_id = a.child_id AND b.seq > a.seq AND b.seq <= a.seq + 3 AND e.dim = c.dim
+    WHERE b.kid_id = a.kid_id AND b.seq > a.seq AND b.seq <= a.seq + 3 AND e.dim = c.dim
   ) later
   FROM corrections c JOIN analyses n ON n.id = c.analysis_id JOIN assignments a ON a.id = n.assignment_id
-  LEFT JOIN items i ON i.id = c.item_id WHERE a.child_id = ? ORDER BY c.id DESC LIMIT ?`, childId, limit)
+  LEFT JOIN items i ON i.id = c.item_id WHERE a.kid_id = ? ORDER BY c.id DESC LIMIT ?`, childId, limit)
 
 /** 每次 AI 批改里，家长改动的比例 */
 export const correctionRate = (childId: number) => all<{ seq: number; total: number; changed: number }>(`
   SELECT a.seq, (SELECT COUNT(*) FROM evaluations e WHERE e.analysis_id = n.id) total,
     (SELECT COUNT(DISTINCT COALESCE(c.item_id, 0) || c.dim) FROM corrections c WHERE c.analysis_id = n.id) changed
   FROM assignments a JOIN analyses n ON n.id = a.analysis_id
-  WHERE a.child_id = ? AND n.source = 'ai' ORDER BY a.seq`, childId)
+  WHERE a.kid_id = ? AND n.source = 'ai' ORDER BY a.seq`, childId)
 
-export const aiUsage = () => one<{ n: number; i: number | null; o: number | null }>(`
-  SELECT COUNT(*) n, SUM(tokens_in) i, SUM(tokens_out) o FROM analyses WHERE source = 'ai' AND status = 'done'`)!
+export const aiUsage = (childId: number) => one<{ n: number; i: number | null; o: number | null }>(`
+  SELECT COUNT(*) n, SUM(n.tokens_in) i, SUM(n.tokens_out) o FROM analyses n JOIN assignments a ON a.id = n.assignment_id
+  WHERE a.kid_id = ? AND n.source = 'ai' AND n.status = 'done'`, childId)!
+/** 今天用了几次 AI 批改，失败的也算（照片已经发出去了） */
+export const aiToday = (childId: number) => one<{ n: number }>(`
+  SELECT COUNT(*) n FROM analyses n JOIN assignments a ON a.id = n.assignment_id
+  WHERE a.kid_id = ? AND n.source = 'ai' AND n.created_at >= date('now','localtime')`, childId)!.n
 
 /** 一份作业的星星：1 到 3 颗 */
 export function stars(scores: { score: number }[]): number {

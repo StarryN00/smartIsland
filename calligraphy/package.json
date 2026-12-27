@@ -12,10 +12,12 @@
     "start": "next start -H 127.0.0.1 -p 3210",
     "test": "vitest run",
     "typecheck": "next typegen && tsc --noEmit",
+    "migrate-legacy": "node scripts/migrate-legacy.ts",
     "build:chars": "node scripts/build-chars.ts",
     "build:words": "node scripts/build-words.ts"
   },
   "dependencies": {
+    "@island/platform": "*",
     "@anthropic-ai/sdk": "^1.25.0",
     "hanzi-writer-data": "^2.0.1",
     "next": "^16.5.3",

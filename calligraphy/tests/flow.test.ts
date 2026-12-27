@@ -8,7 +8,9 @@ import sharp from 'sharp'
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest'
 
 const dir = mkdtempSync(join(tmpdir(), 'calligraphy-'))
-process.env.CALLIGRAPHY_STORAGE = dir
+process.env.STORAGE_DIR = dir
+const platform = await import('@island/platform/db')
+const { insertKid } = await import('@island/platform/auth')
 const repo = await import('@/lib/repo')
 const { itemDims, startAnalysis } = await import('@/lib/analyze')
 const { ask, aiStatus, parseReply } = await import('@/lib/ai')
@@ -49,12 +51,18 @@ const claudeMsg = (r: unknown, stop = 'end_turn') => ({
   id: 'm', type: 'message', role: 'assistant', model: 'claude-opus-5-6', stop_reason: stop, stop_sequence: null,
   content: [{ type: 'text', text: JSON.stringify(r) }], usage: { input_tokens: 10, output_tokens: 20 },
 })
-const newChild = (nickname: string) => repo.createChild({ nickname, grade: 1 })
+let family = 0
+/** 每次都是新的一家人 */
+const newChild = (nickname: string) => {
+  const account = platform.run('INSERT INTO accounts (login, login_type, password_hash, consent_at, created_at) VALUES (?,?,?,?,?)', `f${++family}`, 'email', '', '', '')
+  const kid = insertKid(account, { nickname, avatar: 'sun', grade: null })
+  repo.saveProfile(kid, { grade: 1 })
+  return kid
+}
 
-test('表单越界的值会收回合理范围，昵称必填', () => {
-  expect(repo.cleanChild({ nickname: ' 小明 ', grade: '9', literacy: '99999', repeats: '100' })).toMatchObject({ nickname: '小明', grade: 6, literacy: 3500, repeats: 8 })
-  expect(repo.cleanChild({ nickname: 'a', grade: 2 })).toMatchObject({ literacy: 800, char_count: 8, repeats: 5 })
-  expect(() => repo.cleanChild({ nickname: ' ' })).toThrow('昵称')
+test('表单越界的值会收回合理范围', () => {
+  expect(repo.cleanProfile({ grade: '9', literacy: '99999', repeats: '100' })).toMatchObject({ grade: 6, literacy: 3500, repeats: 8 })
+  expect(repo.cleanProfile({ grade: 2 })).toMatchObject({ literacy: 800, char_count: 8, repeats: 5 })
 })
 
 test('闭环：字帖照片 → Claude 批改 → 家长改分 → 下一份针对薄弱点', async () => {
@@ -118,6 +126,18 @@ test('自备本子：整页发给模型，并按位置切出每个字', async ()
   await startAnalysis(a.id)
   expect(repo.latestAnalysis(a.id)!.status).toBe('done')
   expect(repo.crops(a.id).size).toBe(repo.items(a.id).length)
+})
+
+test('别人家的改分不会带进提示；AI 批改每个孩子每天有上限', async () => {
+  useClaude()
+  const a = repo.assignment(repo.currentAssignment(newChild('小蓝')))!
+  await savePhoto(a, await photo(a))
+  respond = () => ({ json: claudeMsg(replyFor(a, [])) })
+  await startAnalysis(a.id)
+  expect(calls.at(-1).body.system).not.toContain('一年级能写出棱角就很好了') // 上面小明家写的
+  process.env.AI_DAILY_LIMIT = '1'
+  expect(() => startAnalysis(a.id)).toThrow('用完了')
+  delete process.env.AI_DAILY_LIMIT
 })
 
 test('OpenAI 兼容接口：能处理代码块包着的 JSON；出错时保留照片，可重新批改', async () => {

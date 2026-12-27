@@ -14,7 +14,7 @@ npm start
 ```
 
 电脑上打开 <http://localhost:3200/play/calligraphy>。平板和手机连同一个 Wi-Fi，打开 `http://电脑的局域网地址:3200/play/calligraphy`
-（在 Mac 上用 `ipconfig getifaddr en0` 查地址）。书法自己的端口 3210 只有本机能访问，由门户转发。目前还没有登录功能，不要把 3200 端口开放到外网。
+（在 Mac 上用 `ipconfig getifaddr en0` 查地址）。书法自己的端口 3210 只有本机能访问，由门户转发。登录和孩子档案都在门户里，没登录打开书法会跳到登录页。
 
 改代码时在根目录用 `npm run dev`。只测书法：`npm test -w calligraphy`，类型检查 `npm run typecheck -w calligraphy`。
 
@@ -31,7 +31,7 @@ npm start
 
 不开启也能用，由家长在页面上打分。开启后，作业照片会发给所选的 AI 服务。
 
-把 `.env.example` 复制成 `.env.local`，选一种填好，再重新 `npm start`：
+把 `.env.example` 复制成 `.env.local`，选一种填好，再重新 `npm start`。每个孩子每天最多用 5 次，用 `AI_DAILY_LIMIT` 改：
 
 - **Claude**：`AI_PROVIDER=claude`，默认模型 `claude-opus-5-6`。密钥填 `AI_API_KEY`；或者用 `ant auth login` 登录（或设置 `ANTHROPIC_API_KEY`），
   安装说明：<https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart>
@@ -39,7 +39,15 @@ npm start
 
 ## 数据
 
-全部在 `storage/`：`data.db` 是数据库，`photos/` 是照片。备份时先停掉网站，再复制整个文件夹。
+和门户共用仓库根目录的 `storage/`：`data.db` 是数据库，`photos/` 是照片。备份时先停掉网站，再复制整个文件夹。
+
+以前单独存在 `calligraphy/storage/` 的旧数据，先在门户注册账号，再在仓库根目录运行（旧数据只读不改，可以重复运行）：
+
+```bash
+npm run migrate-legacy -w calligraphy -- --from ./storage --login 你的账号
+```
+
+按 id 或文件名取作业、照片时，页面用 `lib/auth.ts` 的 `requireAssignment()`，接口用 `lib/http.ts` 的 `apiAssignment()`，它们会确认数据属于当前账户。不要直接用网址里的 id 查库。
 
 ## 代码
 

@@ -24,7 +24,19 @@
 npm install && npm run build && npm start
 ```
 
-然后打开 <http://localhost:3200>。下面讲的都是单机版数独，不需要这些。
+然后打开 <http://localhost:3200>。注册要填邀请码，用下面的命令查看（第一次会自动生成，存在 `storage/invite-code`）：
+
+```bash
+npm run invite
+```
+
+家长忘记密码时，在服务器上运行，会给出一个临时密码：
+
+```bash
+npm run reset-password -- 家长的账号
+```
+
+账户、孩子档案、书法作业和照片都在 `storage/`，不会提交到 git。可以改的配置见 [portal/.env.example](portal/.env.example)。下面讲的都是单机版数独，不需要这些。
 
 ## 孩子会学到什么
 

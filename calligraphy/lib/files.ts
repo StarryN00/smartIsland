@@ -2,14 +2,12 @@ import { randomUUID } from 'node:crypto'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import sharp from 'sharp'
-import { run } from './db'
-import { STORAGE } from './db'
+import { photoDir, run } from './db'
 import { type Assignment, items, sheetInput } from './repo'
 import { crop, load, locate } from './scan'
 import { layout, written } from './sheet'
 
-const dir = join(STORAGE, 'photos')
-export const photoPath = (name: string) => join(dir, name)
+export const photoPath = (name: string) => join(photoDir(), name)
 export const readPhoto = (name: string) => (/^[\w-]+\.jpg$/.test(name) ? readFile(photoPath(name)) : Promise.reject(new Error('文件名不正确')))
 /** 切出来的每一格的边长 */
 export const CELL = 200

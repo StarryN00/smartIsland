@@ -1,8 +1,5 @@
 // 科目和项目注册表。首页由它生成；加一个项目，在 PROJECTS 里加一行，再提供它的页面
 
-/** 账户功能（阶段 2）上线前为 false：需要登录的项目暂时照常开放，注册页显示"还在做" */
-export const ACCOUNTS_READY = false
-
 /** upcoming：首页上「建设中」的占位名字 */
 export interface Subject { id: string; name: string; color: string; soon?: boolean; upcoming?: string[] }
 export const SUBJECTS: Subject[] = [

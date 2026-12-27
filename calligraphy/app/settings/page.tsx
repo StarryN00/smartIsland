@@ -1,22 +1,22 @@
-import { notFound } from 'next/navigation'
-import { saveChild } from '@/app/actions'
+import { saveSettings } from '@/app/actions'
 import { Top } from '@/components/Bits'
 import { ChildForm } from '@/components/ChildForm'
+import { requireChild, requireParent } from '@/lib/auth'
 import { aiStatus } from '@/lib/ai'
 import { LITERACY } from '@/lib/chars'
 import { DIM } from '@/lib/dims'
-import { aiUsage, child, correctionRate, corrections } from '@/lib/repo'
+import { aiUsage, correctionRate, corrections } from '@/lib/repo'
 
 export const dynamic = 'force-dynamic'
 
-export default async function Page({ params }: { params: Promise<{ id: string }> }) {
-  const c = child(Number((await params).id))
-  if (!c) notFound()
-  const ai = aiStatus(), use = aiUsage(), log = corrections(c.id), rate = correctionRate(c.id)
+export default async function Page() {
+  await requireParent('/settings')
+  const c = await requireChild()
+  const ai = aiStatus(), use = aiUsage(c.id), log = corrections(c.id), rate = correctionRate(c.id)
   return <>
-    <Top back={`/c/${c.id}`} label="返回" />
+    <Top back="/" label="返回" />
     <h1>家长设置</h1>
-    <section className="panel"><h2>{c.nickname}的练习</h2><ChildForm action={saveChild.bind(null, c.id)} literacy={LITERACY} child={{ ...c }} submit="保存" /></section>
+    <section className="panel"><h2>{c.nickname}的练习</h2><ChildForm action={saveSettings} literacy={LITERACY} child={{ ...c }} submit="保存" /></section>
     <section className="panel"><h2>AI 批改</h2>
       {ai.ready ? <p>已开启，使用 {ai.model}。交作业时，照片会发给这个 AI 服务。</p>
         : <p>还没有开启，现在由家长手动批改。要开启的话，把项目里的 <code>.env.example</code> 复制成 <code>.env.local</code>，填好后重新启动。{ai.provider === 'openai' && '（AI_BASE_URL、AI_MODEL、AI_API_KEY 三项都要填）'}</p>}

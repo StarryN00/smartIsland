@@ -1,18 +1,19 @@
 import { url } from '@/lib/base'
-import { notFound, redirect } from 'next/navigation'
+import { redirect } from 'next/navigation'
 import { Top } from '@/components/Bits'
 import { ReviewForm } from '@/components/ReviewForm'
 import { itemDims } from '@/lib/analyze'
+import { requireAssignment, requireParent } from '@/lib/auth'
 import { one } from '@/lib/db'
 import { DIM, type DimId, PAGE_DIMS } from '@/lib/dims'
 import { glyph } from '@/lib/glyph'
-import { type Analysis, assignment, crops, evaluations, items, latestAnalysis, photos } from '@/lib/repo'
+import { type Analysis, crops, evaluations, items, latestAnalysis, photos } from '@/lib/repo'
 
 export const dynamic = 'force-dynamic'
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
-  const a = assignment(Number((await params).id))
-  if (!a) notFound()
+  const a = await requireAssignment((await params).id)
+  await requireParent(`/a/${a.id}/review`)
   const pics = photos(a.id)
   if (!pics.length || latestAnalysis(a.id)?.status === 'running') redirect(`/a/${a.id}`)
   const n = a.analysis_id ? one<Analysis>('SELECT * FROM analyses WHERE id = ?', a.analysis_id)! : null

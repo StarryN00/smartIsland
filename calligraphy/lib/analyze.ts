@@ -5,17 +5,18 @@ import { dimsOf, getChar } from './chars'
 import { all, one, run } from './db'
 import { DIM, type DimId } from './dims'
 import { CELL, cropBox, photoPath, readPhoto } from './files'
-import { type Assignment, assignment, crops, type Evaluation, type Feedback, type Item, items, latestAnalysis, photos, saveResult, wordOf } from './repo'
+import { aiToday, type Assignment, assignment, crops, type Evaluation, type Feedback, type Item, items, latestAnalysis, photos, saveResult, wordOf } from './repo'
 import { modelSvg } from './sheet'
 
 /** 专项题和控笔热身只看要练的那一项，其他题看字里有的全部维度 */
 export const itemDims = (i: Item): DimId[] =>
   (i.kind === 'drill' || i.kind === 'warmup') && i.dim ? [i.dim] : dimsOf(getChar(i.char)!)
 
-function systemPrompt(grade: number): string {
-  // 家长最近改过的分数，带给模型参考，让评分尺度慢慢贴近家长
+function systemPrompt(grade: number, kidId: number): string {
+  // 自己家最近改过的分数（不能带上别人家的），带给模型参考，让评分尺度慢慢贴近家长
   const log = all<{ char: string | null; dim: DimId; old_score: number; new_score: number; reason: string }>(
-    `SELECT i.char, c.dim, c.old_score, c.new_score, c.reason FROM corrections c LEFT JOIN items i ON i.id = c.item_id ORDER BY c.id DESC LIMIT 12`)
+    `SELECT i.char, c.dim, c.old_score, c.new_score, c.reason FROM corrections c JOIN analyses n ON n.id = c.analysis_id JOIN assignments a ON a.id = n.assignment_id JOIN kids k ON k.id = a.kid_id
+    LEFT JOIN items i ON i.id = c.item_id WHERE k.account_id = (SELECT account_id FROM kids WHERE id = ?) ORDER BY c.id DESC LIMIT 12`, kidId)
   const rules = Object.values(DIM).map(d => `- ${d.id}（${d.name}）：${d.rule}`).join('\n')
   return `你是一位有经验、对孩子很温和的小学硬笔书法老师，正在批改一位小学${grade}年级孩子的练字作业。
 
@@ -108,6 +109,9 @@ export function toResult(reply: Reply, asked: Item[], cells: Map<number, number>
   return { scores, feedback }
 }
 
+/** 每个孩子每天最多用几次 AI 批改 */
+const dailyLimit = () => { const n = Number(process.env.AI_DAILY_LIMIT || 5); return Number.isFinite(n) ? n : 5 }
+
 /** 开始批改，立即返回；页面轮询结果 */
 export function startAnalysis(assignmentId: number, caller: typeof ask = ask): Promise<void> {
   const a = assignment(assignmentId)
@@ -115,6 +119,7 @@ export function startAnalysis(assignmentId: number, caller: typeof ask = ask): P
   if (!photos(assignmentId).length) throw new Error('先上传作业照片')
   if (!aiStatus().ready && caller === ask) throw new Error('还没有设置 AI，请让家长来批改')
   if (latestAnalysis(assignmentId)?.status === 'running') return Promise.resolve()
+  if (aiToday(a.kid_id) >= dailyLimit()) throw new Error('今天的 AI 批改次数用完了，请家长来批改，或者明天再交')
   const id = run(`INSERT INTO analyses (assignment_id, status, source, model) VALUES (?, 'running', 'ai', ?)`, assignmentId, aiStatus().model)
   return work(a, id, caller).catch(e => {
     console.error('批改失败', e)
@@ -124,7 +129,7 @@ export function startAnalysis(assignmentId: number, caller: typeof ask = ask): P
 
 async function work(a: Assignment, analysisId: number, caller: typeof ask) {
   const { parts, pages, asked, cells } = await buildParts(a)
-  const system = systemPrompt(a.grade)
+  const system = systemPrompt(a.grade, a.kid_id)
   let answer: Answer | undefined, result: ReturnType<typeof toResult> | undefined
   // 格式不合格时自动重试一次；网络和限流由 SDK 自己重试
   for (let n = 0; ; n++) {

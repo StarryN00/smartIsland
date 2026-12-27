@@ -1,17 +1,16 @@
 import { url } from '@/lib/base'
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
 import { Stars, Top } from '@/components/Bits'
 import { Trend } from '@/components/Trend'
+import { requireChild } from '@/lib/auth'
 import { all } from '@/lib/db'
 import { DIMS } from '@/lib/dims'
-import { assignments, child, evaluations, history, items, stars } from '@/lib/repo'
+import { assignments, evaluations, history, items, stars } from '@/lib/repo'
 
 export const dynamic = 'force-dynamic'
 
-export default async function Page({ params }: { params: Promise<{ id: string }> }) {
-  const c = child(Number((await params).id))
-  if (!c) notFound()
+export default async function Page() {
+  const c = await requireChild()
   const h = history(c.id), done = assignments(c.id).filter(a => a.status === 'done')
   const seqs = [...new Set(h.map(r => r.seq))].sort((a, b) => a - b)
   const trends = DIMS.map(d => ({
@@ -21,12 +20,12 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     }),
   })).filter(t => t.points.length)
   const shots = all<{ char: string; seq: number; file: string }>(`SELECT i.char, a.seq, k.file FROM crops k JOIN items i ON i.id = k.item_id JOIN assignments a ON a.id = k.assignment_id
-    WHERE a.child_id = ? AND a.status = 'done' AND i.kind <> 'drill' ORDER BY a.seq`, c.id)
+    WHERE a.kid_id = ? AND a.status = 'done' AND i.kind <> 'drill' ORDER BY a.seq`, c.id)
   const pairs = [...new Set(shots.map(s => s.char))].map(char => shots.filter(s => s.char === char)).filter(s => s.length > 1)
     .sort((a, b) => b[b.length - 1].seq - a[a.length - 1].seq)
   const groups = ['笔画', '结构', '占格', '整体'] as const
   return <>
-    <Top back={`/c/${c.id}`} label="返回" />
+    <Top back="/" label="返回" />
     <h1>{c.nickname}的进步</h1>
     {!done.length ? <p className="lead">交过第一份作业后，这里会出现得分变化和同一个字的前后对比。</p> : <>
       <section><h2>各项得分</h2><p className="hint">每张小图是一项，从左到右是一次次作业，5 分最好。</p>
