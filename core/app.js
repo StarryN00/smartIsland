@@ -6,6 +6,7 @@
   'use strict';
   const { store, ui } = Island;
   const { h, icon, pet, PETS } = ui;
+  const boot = window.__ISLAND_BOOT__; // 放在门户里运行时才有，见 tasks/architecture-portal.md 第 6 节
   const games = [];
   let cleanup = null, pointsEl = null, playing = false, streakSeconds = 0;
   let newFriends = []; // 刚解锁、还没庆祝的伙伴
@@ -18,7 +19,12 @@
   Island.allLines = () => [...new Set([SAY.friend, SAY.rest, ...PETS.map(SAY.hello), ...games.flatMap(g => g.lines ? g.lines() : [])])];
   /** 需要用气势播报声来录的话（游戏用 shouts() 提供） */
   Island.allShouts = () => [...new Set(games.flatMap(g => g.shouts ? g.shouts() : []))];
-  Island.go = path => { location.hash = '#/' + path; };
+  Island.go = path => {
+    // 在门户里，首页和伙伴屋用门户的
+    if (boot && path === '') location.href = boot.home;
+    else if (boot && path === 'pets') location.href = boot.me;
+    else location.hash = '#/' + path;
+  };
 
   // ---------- 积分 ----------
   const friendCount = pts => PETS.filter(p => pts >= p.need).length;
@@ -28,7 +34,7 @@
     store.data.points += n;
     store.today().points += n;
     const after = friendCount(store.data.points);
-    for (let i = before; i < after; i++) newFriends.push(i);
+    for (let i = before; i < after; i++) newFriends.push(PETS[i]);
     store.save();
     if (pointsEl) {
       pointsEl.lastChild.textContent = store.data.points;
@@ -48,7 +54,7 @@
     } }, icon(s.voice ? 'voice' : 'mute'));
     return h('header.topbar', null,
       backTo !== undefined && h('button.round', { 'aria-label': '返回', onclick: () => Island.go(backTo) }, icon('back')),
-      h('h1', null, title), pointsEl, mute);
+      h('h1', null, boot && h('small.crumb', null, boot.subject + ' › '), title), pointsEl, mute);
   }
 
   /** 到下一个伙伴的进度 */
@@ -69,7 +75,7 @@
     root.append(topbar('聪明岛'),
       h('main.home', null,
         h('section.greet', null,
-          h('button.pet-btn', { 'aria-label': '去伙伴屋', onclick: () => Island.go('pets') }, pet(store.data.pet, 'happy')),
+          h('button.pet-btn', { 'aria-label': '去伙伴屋', onclick: () => Island.go('pets') }, pet(store.data.buddy, 'happy')),
           h('div', null, h('h2', null, `${hello}，今天去哪儿玩？`), friendProgress())),
         h('div.places', null,
           games.map(g => h('button.place', { style: `--c:${g.color}`, onclick: () => Island.go('game/' + g.id) },
@@ -82,12 +88,12 @@
   // ---------- 伙伴屋 ----------
   function petsPage(root) {
     const list = h('div.pets-grid');
-    const draw = () => list.replaceChildren(...PETS.map((p, i) => {
+    const draw = () => list.replaceChildren(...PETS.map(p => {
       const open = store.data.points >= p.need;
-      return h('button.pet-card', { class: open ? '' : 'locked', disabled: !open, 'aria-pressed': String(i === store.data.pet), onclick: () => {
-        store.data.pet = i; store.save(); Island.sfx('right'); Island.say(SAY.hello(p)); draw();
-      } }, pet(i, i === store.data.pet ? 'happy' : 'ok'), h('b', null, open ? p.name : '？？'),
-      h('span', null, !open ? `${p.need} 分` : i === store.data.pet ? '正在陪你' : '选它'));
+      return h('button.pet-card', { class: open ? '' : 'locked', disabled: !open, 'aria-pressed': String(p.id === store.data.buddy), onclick: () => {
+        store.data.buddy = p.id; store.save(); Island.sfx('right'); Island.say(SAY.hello(p)); draw();
+      } }, pet(p.id, p.id === store.data.buddy ? 'happy' : 'ok'), h('b', null, open ? p.name : '？？'),
+      h('span', null, !open ? `${p.need} 分` : p.id === store.data.buddy ? '正在陪你' : '选它'));
     }));
     draw();
     root.append(topbar('伙伴屋', ''), h('main.page', null, friendProgress(), list));
@@ -149,12 +155,12 @@
     if (rest) streakSeconds = 0;
     const box = h('div.modal', { role: 'dialog', 'aria-modal': 'true', 'aria-label': o.title },
       h('div.modal-card', null,
-        pet(store.data.pet, 'happy'), h('h2', null, o.title),
+        pet(store.data.buddy, 'happy'), h('h2', null, o.title),
         o.stars !== undefined && ui.stars(o.stars),
         h('p.gain', null, `+${o.points} 分`),
         (o.lines || []).map(t => typeof t === 'string' ? h('p', null, t) : t),
-        friends.map(i => h('div.new-friend', null, pet(i, 'happy'), h('div', null, h('b', null, `新伙伴${PETS[i].name}来啦！`),
-          h('button.link', { onclick: e => { store.data.pet = i; store.save(); e.target.textContent = '好，它会陪着你'; } }, '让它陪我')))),
+        friends.map(p => h('div.new-friend', null, pet(p.id, 'happy'), h('div', null, h('b', null, `新伙伴${p.name}来啦！`),
+          h('button.link', { onclick: e => { store.data.buddy = p.id; store.save(); e.target.textContent = '好，它会陪着你'; } }, '让它陪我')))),
         rest && h('p.rest', null, '玩了 20 分钟啦，看看窗外，让眼睛休息一下。'),
         h('div.modal-actions', null, o.actions.map(a => h('button.btn', { class: a.main ? '' : 'plain', onclick: () => { box.remove(); a.run(); } }, a.label)))));
     document.getElementById('app').append(box);
@@ -163,8 +169,17 @@
     Island.say([o.title, friends.length && SAY.friend, ...(o.say || []), rest && SAY.rest]);
   };
 
+  /** 门户里的游客提示：还能试玩几天 */
+  const trialNote = () => h('p.trial', null, `还能试玩 ${boot.trial.daysLeft} 天，注册后进度不会丢。`, h('a', { href: boot.register }, '去注册'));
+
   // ---------- 路由 ----------
   function route() {
+    if (boot && boot.leaving) return; // 试玩到期等情况，正在跳去别的页面
+    // 门户里没有自己的首页、伙伴屋和家长页，直接进游戏
+    if (boot && !location.hash.startsWith('#/game/')) {
+      location.replace(location.pathname + '#/game/' + boot.project);
+      return;
+    }
     if (cleanup) cleanup();
     cleanup = null; playing = false;
     Island.hush();
@@ -181,6 +196,7 @@
         path: rest, base: 'game/' + id,
         setPlaying: v => { playing = v; }, // 只有真正在做题时才计时
       }) || null;
+      if (boot && boot.trial && !rest.length) root.querySelector('.topbar').after(trialNote());
     } else if (page === 'pets') petsPage(root);
     else if (page === 'parent') parentPage(root);
     else home(root);

@@ -3,10 +3,11 @@ window.Island = window.Island || {};
 (function (Island) {
   'use strict';
   const KEY = 'smart-island:v1';
+  const B = window.IslandBuddies;
 
   const fresh = () => ({
     points: 0,          // 总积分，只增不减
-    pet: 0,             // 当前陪伴的伙伴
+    buddy: 'dou',       // 当前陪伴的伙伴，id 见 shared/buddies.js
     settings: { voice: true, sound: true, unlockAll: false },
     days: {},           // 每天的积分和时长：{ '2026-01-01': { points, seconds } }
     games: {},          // 每个游戏自己的数据，互不干扰
@@ -20,7 +21,8 @@ window.Island = window.Island || {};
     const base = fresh();
     return {
       points: Math.max(0, Math.floor(raw.points)),
-      pet: Number.isInteger(raw.pet) && raw.pet >= 0 ? raw.pet : 0,
+      // 旧存档只有序号 pet，换成新伙伴的 id
+      buddy: B.list.some(b => b.id === raw.buddy) ? raw.buddy : B.fromLegacyIndex(raw.pet),
       settings: Object.assign(base.settings, isObj(raw.settings) ? raw.settings : {}),
       days: isObj(raw.days) ? raw.days : {},
       games: isObj(raw.games) ? raw.games : {},

@@ -287,7 +287,7 @@ requireKid(): { account, kid }                 // 没选孩子 → 跳 /who（�
 - 注册成功，或登录后选中孩子时，如果本机有游客存档，且**这个孩子还没有数独存档**，前端调用 `POST /api/guest/merge`，把整个存档发上去。服务器：
   1. 把 `games.sudoku` 和 `settings` 按 7.1 的形状写入 `progress`；
   2. 把 `points` 记一笔积分（`project='portal'`，`reason='游客进度并入'`，`idem_key='guest-merge'`，上限 20000）；
-  3. 把 `pet`（旧的序号）换算成新的伙伴 id，`days` 写入 `daily_stats`。
+  3. 伙伴取 `buddy`（新 id）；只有旧的序号 `pet` 时，用 `fromLegacyIndex` 换算；`days` 写入 `daily_stats`。
 - 并入成功后，前端把本机存档改名为 `smart-island:v1:merged`，不删除。
 - 孩子已有数独存档时不自动并入，在家长中心提供"用这台设备上的进度覆盖"（需确认）。
 
@@ -377,7 +377,8 @@ export const PROJECTS = [
 ```js
 window.__ISLAND_BOOT__ = {
   mode: 'kid',                       // 'kid' | 'guest'
-  home: '/',                         // 回门户首页的地址
+  project: 'sudoku', subject: '数学',
+  home: '/', me: '/me', register: '/register',   // 门户里各页面的地址
   kid: { nickname: '小宇', points: 1280, buddy: 'owl' },
   progress: { /* 这个项目的存档 */ }, rev: 12,
   trial: null                        // 游客时为 { endsAt: '2027-01-02T08:00:00Z', daysLeft: 2 }
@@ -437,7 +438,7 @@ window.__ISLAND_BOOT__ = {
    - 门户模式下：进入 `#/` 时直接跳到数独自己的首页（`#/game/sudoku`）；数独首页的返回按钮回 `boot.home`；积分按钮去 `/me`；不显示"家长入口"、伙伴屋、备份恢复。
    - 游客模式下，数独首页显示一条"还能试玩 N 天，注册后进度不会丢"的提示，带去 `/register` 的按钮。内容不设限。
 3. **伙伴**：`core/ui.js` 里的 `PETS` 和 `pet()` 换成 `shared/buddies.js`。单机版的 `index.html` 也引入这个文件（相对路径 `shared/buddies.js`），`deploy-nas.sh` 的打包列表加上 `shared`。
-4. **同步脚本 `portal/scripts/sync-sudoku.mjs`**：把根目录的 `core/ games/ audio/ css/ shared/` 复制到 `portal/public/play/sudoku/`，并生成门户版 `index.html`：在 `core/store.js` 之前插入 `<script src="/api/play/boot.js?project=sudoku"></script>`，给所有脚本和样式地址加版本号。挂在 `portal` 的 `predev` 和 `prebuild` 上。
+4. **同步脚本 `portal/scripts/sync-sudoku.mjs`**：把根目录的 `core/ games/ audio/ css/ shared/` 复制到 `portal/public/play/sudoku/`，并生成门户版 `index.html`：在 `core/store.js` 之前插入 `<script src="/api/play/boot.js?project=sudoku"></script>`，给所有脚本和样式地址加版本号。Next 会去掉结尾的斜杠，所以页面地址是 `/play/sudoku`，靠 `<base>` 让相对路径对得上。挂在 `portal` 的 `predev` 和 `prebuild` 上。
 5. **样式**：这一期数独的界面样式不重做，只换伙伴和顶栏颜色。按新风格重做数独界面是单独的任务。
 
 ### 7.2 书法
@@ -486,7 +487,7 @@ window.__ISLAND_BOOT__ = {
 |---|---|---|
 | `STORAGE_DIR` | 共用的数据库和照片目录，写绝对路径 | 仓库根目录下的 `storage/` |
 | `PUBLIC_ORIGIN` | 对外的地址，如 `https://island.example.com`；用于 `Origin` 校验和 Cookie 的 `Secure` | `http://localhost:3200` |
-| `GUEST_SECRET` | 给游客试玩 Cookie 签名的密钥 | 无；不设则拒绝启动 |
+| `GUEST_SECRET` | 给游客试玩 Cookie 签名的密钥 | 不设时自动生成，存在 `STORAGE_DIR/guest-secret` |
 | `CALLIGRAPHY_URL` | 门户转发书法的目标地址。构建时写死，改了要重新 build | `http://127.0.0.1:3210` |
 | `REGISTRATION` | `open` / `invite` / `closed` | `invite` |
 | `INVITE_CODE` | 邀请码 | 无；`invite` 模式下不设则拒绝启动 |
@@ -509,7 +510,10 @@ window.__ISLAND_BOOT__ = {
 - 新建 `portal/` 应用骨架，配好对书法的转发；书法设 `basePath`。
 - **验收**：通过门户地址 `http://localhost:3200/play/calligraphy` 能完整使用书法（出作业、上传、批改、看图）；书法的 `npm test`、`npm run typecheck` 通过。
 
-### 阶段 1：门户外壳（没有账户）
+### 阶段 1：门户外壳（没有账户）（已完成）
+
+> 数独和单机版的伙伴也在这一步换成了新的（原计划在阶段 3），否则门户和数独里的伙伴对不上。
+> `packages/platform/registry.ts` 里的 `ACCOUNTS_READY` 目前是 `false`：注册、登录页显示"还在做"，书法暂时不上锁。**阶段 2 完成时要改成 `true`**，并让书法自己校验登录。
 
 - 首页、欢迎页、伙伴屋（数据暂时读本机存档）；注册表；数独同步脚本，数独以游客方式在 `/play/sudoku/` 运行；游客试玩 3 天。
 - **验收**：从 `/` 能进数独并正常玩；首页样子和风格预览一致；手机和平板宽度下不错位；把试玩开始时间改到 3 天前，首页和 `/play/sudoku/` 都跳到欢迎页并提示注册，篡改 Cookie 内容无效。

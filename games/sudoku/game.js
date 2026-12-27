@@ -145,7 +145,7 @@
       /** quiet 不自动朗读；voice 是念出来的话，和屏幕上的字不同时才传 */
       talk(msg, mood = 'ok', { quiet, voice } = {}) {
         said = voice || msg; text.textContent = msg;
-        face.replaceChildren(pet(Island.store.data.pet, mood));
+        face.replaceChildren(pet(Island.store.data.buddy, mood));
         if (!quiet) Island.say(said);
       },
       later(fn, ms) { st.timers.push(setTimeout(() => st.alive && fn(), ms)); },

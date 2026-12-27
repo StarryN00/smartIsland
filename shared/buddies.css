@@ -40,5 +40,7 @@
 @keyframes float { 50% { transform: translateY(-9px); } }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes pulse { 0%, 100% { transform: scale(.9); opacity: .18; } 50% { transform: scale(1.06); opacity: .38; } }
+/* 做题时保持安静 */
+.is-quiet .bd * { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .bd * { animation: none !important; } }
 

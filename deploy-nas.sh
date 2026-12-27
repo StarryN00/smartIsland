@@ -7,7 +7,7 @@ NAS="starryn@192.168.3.99"
 DIR="/volume1/web/island"
 
 # COPYFILE_DISABLE：不带上 Mac 的 ._ 隐藏文件
-COPYFILE_DISABLE=1 tar --no-xattrs -cf - css core games audio |
+COPYFILE_DISABLE=1 tar --no-xattrs -cf - css core games audio shared |
   ssh -o BatchMode=yes "$NAS" "mkdir -p '$DIR' && tar -xf - -C '$DIR' && find '$DIR' -name '@eaDir' -prune -o -type d -exec chmod 755 {} + && find '$DIR' -name '@eaDir' -prune -o -type f -exec chmod 644 {} +"
 # 首页最后上传，并给脚本和样式加上版本号，避免平板继续用旧缓存
 V=$(date +%Y%m%d%H%M%S)

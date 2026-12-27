@@ -58,7 +58,7 @@ games/sudoku/game.js     数独界面和讲解
 games/sudoku/lines.js    数独的全部台词
 audio/                   台词录音（自动生成，不要手改）
 tools/make-voice.sh      改了台词后，用它补录
-shared/                  和门户共用的设计变量、伙伴（单机版还没用上）
+shared/                  伙伴和设计变量，和门户共用；加伙伴改 buddies.js
 tests/                   出题、录音和伙伴测试：node --test tests/*.test.js
 ```
 

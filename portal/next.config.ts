@@ -9,6 +9,8 @@ const config: NextConfig = {
   turbopack: { root: join(import.meta.dirname, '..') },
   async rewrites() {
     return [
+      // 数独是纯静态文件，由 scripts/sync-sudoku.mjs 同步到 public
+      { source: '/play/sudoku', destination: '/play/sudoku/index.html' },
       { source: '/play/calligraphy', destination: `${CALLIGRAPHY}/play/calligraphy` },
       { source: '/play/calligraphy/:path*', destination: `${CALLIGRAPHY}/play/calligraphy/:path*` },
     ]
