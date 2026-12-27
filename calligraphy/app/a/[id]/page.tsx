@@ -1,3 +1,4 @@
+import { url } from '@/lib/base'
 import { notFound, redirect } from 'next/navigation'
 import { swap } from '@/app/actions'
 import { Top } from '@/components/Bits'
@@ -26,7 +27,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       grid={a.grid} only={i.stroke} times={a.repeats} word={wordOf(i)?.w} warmup={i.kind === 'warmup'} reason={a.kind === 'diagnostic' && i.kind !== 'school' ? '' : i.reason} />)}</ul>
     <p className="hint">点一个字，可以看它是怎么一笔一笔写出来的。</p>
     <section className="ways">
-      <div className="panel"><h2>打印字帖写</h2><p>先描红，再自己写。拍照时四个黑方块都要拍到。</p><a className="btn" href={`/api/assignments/${a.id}/pdf`} target="_blank">打开字帖</a></div>
+      <div className="panel"><h2>打印字帖写</h2><p>先描红，再自己写。拍照时四个黑方块都要拍到。</p><a className="btn" href={url(`/api/assignments/${a.id}/pdf`)} target="_blank">打开字帖</a></div>
       <div className="panel"><h2>写在自己的本子上</h2><p>一个字写一行，把一行写满。</p>
         <details><summary>看看本子上怎么写</summary><div className="notebook" role="img" aria-label="本子写法：红字是范字，空格自己写" dangerouslySetInnerHTML={{ __html: notebookSvg(sheetInput(a).items) }} />
           <small>红字是范字，空着的格子自己写。家长也可以照着用红笔把范字写在本子上。</small></details></div>

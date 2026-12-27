@@ -16,6 +16,16 @@
 
 进度存在当前浏览器里，换设备、换打开方式都会从头开始。可以在「家长入口」里备份，再到新的地方恢复。
 
+## 门户（建设中）
+
+仓库里还有一个带账户的门户 `portal/` 和书法应用 `calligraphy/`，规划见 [tasks/architecture-portal.md](tasks/architecture-portal.md)。需要 Node.js 24：
+
+```bash
+npm install && npm run build && npm start
+```
+
+然后打开 <http://localhost:3200>。下面讲的都是单机版数独，不需要这些。
+
 ## 孩子会学到什么
 
 | 世界 | 棋盘 | 技巧（孩子的叫法） | 正式名称 |
@@ -48,7 +58,8 @@ games/sudoku/game.js     数独界面和讲解
 games/sudoku/lines.js    数独的全部台词
 audio/                   台词录音（自动生成，不要手改）
 tools/make-voice.sh      改了台词后，用它补录
-tests/                   出题和录音测试：node --test tests/*.test.js
+shared/                  和门户共用的设计变量、伙伴（单机版还没用上）
+tests/                   出题、录音和伙伴测试：node --test tests/*.test.js
 ```
 
 ## 计时和策略分析

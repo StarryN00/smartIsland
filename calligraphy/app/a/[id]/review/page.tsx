@@ -1,3 +1,4 @@
+import { url } from '@/lib/base'
 import { notFound, redirect } from 'next/navigation'
 import { Top } from '@/components/Bits'
 import { ReviewForm } from '@/components/ReviewForm'
@@ -24,7 +25,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     <Top back={n ? `/a/${a.id}/result` : `/a/${a.id}`} label="返回" />
     <h1>{n ? '家长改分' : '家长批改'}</h1>
     <p className="lead">{n?.source === 'ai' ? 'AI 判断得不对的地方，改成你认为合适的分数。改动会影响下一份作业，也会告诉 AI 以后怎么打分。' : '5 分很好，4 分不错，3 分有问题，2 分问题明显，1 分要重点练。默认都是 4 分，只改你觉得不一样的。'}</p>
-    {loose.length > 0 && <div className="photos">{loose.map((p, i) => <a key={p.id} href={`/api/img/${p.file}`} target="_blank"><img src={`/api/img/${p.file}`} alt={`作业照片 ${i + 1}`} /></a>)}</div>}
+    {loose.length > 0 && <div className="photos">{loose.map((p, i) => <a key={p.id} href={url(`/api/img/${p.file}`)} target="_blank"><img src={url(`/api/img/${p.file}`)} alt={`作业照片 ${i + 1}`} /></a>)}</div>}
     <ReviewForm id={a.id} grid={a.grid} needReason={n?.source === 'ai'} page={PAGE_DIMS.map(dim(null))}
       rows={list.map(i => ({ id: i.id, char: i.char, stroke: i.stroke, data: glyph(i.char)!, mine: cut.get(i.id) ?? null, dims: itemDims(i).map(dim(i.id)) }))} />
   </>

@@ -1,3 +1,4 @@
+import { url } from '@/lib/base'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { Stars, Top } from '@/components/Bits'
@@ -30,7 +31,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const missed = items(a.id).filter(i => !rows.some(r => r.id === i.id))
   // 字帖切出来的是一排格子，best 指出露出哪一格
   const Mine = ({ id, char, best = 1 }: { id: number; char: string; best?: number }) => cut.has(id)
-    ? <img src={`/api/img/${cut.get(id)}`} alt={`我写的「${char}」`} style={best > 1 ? { transform: `translateX(calc(var(--cell) * ${1 - best}))` } : undefined} /> : null
+    ? <img src={url(`/api/img/${cut.get(id)}`)} alt={`我写的「${char}」`} style={best > 1 ? { transform: `translateX(calc(var(--cell) * ${1 - best}))` } : undefined} /> : null
   return <>
     <Top back={`/c/${a.child_id}`} label="返回"><Link href={`/a/${a.id}/review`}>家长改分</Link></Top>
     <div className="praise"><Stars n={stars(ev)} /><h1>{n.praise || '写完一份作业，真棒！'}</h1></div>
@@ -43,7 +44,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         {cut.has(r.id) && <figure><Mine id={r.id} char={r.char} /><figcaption>我写的</figcaption></figure>}</div>
       <p>{r.f?.problem && <>{r.f.problem}<br /></>}<b>{r.f?.tip || DIM[r.low.dim].tip}</b></p></li>)}</ul></section>}
     {missed.length > 0 && <p className="tipbar">照片里没看清这几个字，这次没有打分：{missed.map(i => i.char).join('、')}</p>}
-    <details className="panel"><summary>看作业照片</summary><div className="photos">{photos(a.id).map((p, i) => <img key={p.id} src={`/api/img/${p.file}`} alt={`作业照片 ${i + 1}`} loading="lazy" />)}</div></details>
+    <details className="panel"><summary>看作业照片</summary><div className="photos">{photos(a.id).map((p, i) => <img key={p.id} src={url(`/api/img/${p.file}`)} alt={`作业照片 ${i + 1}`} loading="lazy" />)}</div></details>
     <Start childId={a.child_id} open={assignments(a.child_id).some(x => x.status === 'todo')} label="下一份练习" />
   </>
 }

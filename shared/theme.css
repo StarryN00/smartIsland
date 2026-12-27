@@ -1,0 +1,27 @@
+/* 设计变量：数独和各应用共用。用 data-theme="notebook"（科学手账，默认）或 "ink"（水墨）切换。 */
+:root, [data-theme="notebook"] {
+  --paper: #FBF4E2;        /* 纸 */
+  --paper-2: #FFFDF6;      /* 卡片 */
+  --grid: #E9DFC6;         /* 方格线 */
+  --ink: #2D2A3E;          /* 铅笔墨色 */
+  --soft: #6A6578;         /* 次要文字 */
+  --red: #F2604A; --yellow: #FFC83D; --green: #6CBF5A; --blue: #4FA8E0; --purple: #9B7EDE;
+  --accent: var(--red);
+  --font-title: "Hannotate SC", "HanziPen SC", "Yuanti SC", "YouYuan", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-body: "Yuanti SC", "YouYuan", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --stroke: 2.5px solid var(--ink);
+  /* 手画的框：四个角各不一样 */
+  --r-card: 26px 34px 28px 36px / 34px 26px 36px 28px;
+  --r-btn: 20px 26px 22px 28px / 26px 20px 28px 22px;
+  --shadow: 4px 5px 0 var(--ink);
+}
+
+/* 水墨：书法用 */
+[data-theme="ink"] {
+  --paper: #F3EEE2; --paper-2: #FBF8F0; --grid: transparent; --ink: #1E1E1C; --soft: #6B665C;
+  --accent: #B5352A;       /* 朱砂 */
+  --font-title: "Kaiti SC", STKaiti, KaiTi, "楷体", serif;
+  --font-body: "Songti SC", STSong, SimSun, "PingFang SC", serif;
+  --stroke: 1.5px solid var(--ink);
+  --r-card: 4px; --r-btn: 4px; --shadow: none;
+}

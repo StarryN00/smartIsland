@@ -1,0 +1,44 @@
+/* 伙伴的线条和动画，配合 buddies.js 使用。外层加 is-active 时会一直挥手。 */
+.bd { display: block; width: 100%; overflow: visible; }
+.bd path, .bd circle, .bd ellipse { stroke: #2D2A3E; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.bd .nf { fill: none; } .bd .ns { stroke: none; }
+.bd .bd-all, .bd .pup, .bd .arm-r, .bd .ear, .bd .tail, .bd .tw, .bd .wing, .bd .sway, .bd .tail-l, .bd .flame { transform-box: fill-box; }
+.bd .bd-all { transform-origin: 50% 100%; animation: breathe 3.2s ease-in-out infinite; }
+.bd .pup { transform-origin: 50% 50%; animation: blink 4.5s infinite; }
+.bd .arm-r { transform-origin: 0% 100%; }
+.bd:hover .arm-r, .is-active .bd .arm-r { animation: wave 1.6s ease-in-out infinite; }
+.bd.hop .bd-float { animation: hop 3.6s ease-in-out infinite; }
+.bd .ear { transform-origin: 50% 100%; animation: wiggle 3.6s ease-in-out infinite; }
+.bd .ear.r { animation-delay: .15s; }
+.bd .tail { transform-origin: 0% 100%; animation: flick .9s ease-in-out infinite alternate; }
+.bd .tw { transform-origin: 50% 50%; animation: twinkle 1.8s ease-in-out infinite; }
+.bd .tw.b { animation-delay: .6s; } .bd .tw.c { animation-delay: 1.2s; }
+.bd.fly .bd-float { animation: float 3s ease-in-out infinite; }
+.bd .orbit { transform-origin: 75px 88px; animation: spin 9s linear infinite; }
+.bd .halo { transform-origin: 75px 88px; animation: pulse 2.4s ease-in-out infinite; }
+.bd .wing.l { transform-origin: 100% 0%; animation: flap-l 3.4s ease-in-out infinite; }
+.bd .wing.r { transform-origin: 0% 0%; animation: flap-r 3.4s ease-in-out infinite; }
+.bd .sway { transform-origin: 0% 100%; animation: sway 1.4s ease-in-out infinite alternate; }
+.bd .tail-l { transform-origin: 100% 100%; animation: sway 1.1s ease-in-out infinite alternate; }
+.bd .flame { transform-origin: 50% 0%; animation: burn .35s ease-in-out infinite alternate; }
+.bd .beam { animation: beam 2.4s ease-in-out infinite; }
+.bd .lt { animation: lamp 1.5s steps(1) infinite; }
+.bd .lt.b { animation-delay: .3s; } .bd .lt.c { animation-delay: .6s; } .bd .lt.d { animation-delay: .9s; } .bd .lt.e { animation-delay: 1.2s; }
+@keyframes flap-l { 0%, 66%, 100% { transform: rotate(0); } 73% { transform: rotate(34deg); } 80% { transform: rotate(0); } 87% { transform: rotate(26deg); } 94% { transform: rotate(0); } }
+@keyframes flap-r { 0%, 66%, 100% { transform: rotate(0); } 73% { transform: rotate(-34deg); } 80% { transform: rotate(0); } 87% { transform: rotate(-26deg); } 94% { transform: rotate(0); } }
+@keyframes sway { from { transform: rotate(-9deg); } to { transform: rotate(11deg); } }
+@keyframes burn { from { transform: scaleY(.78); } to { transform: scaleY(1.12); } }
+@keyframes beam { 0%, 100% { opacity: .2; } 50% { opacity: .55; } }
+@keyframes lamp { 0% { fill: #fff; } 30% { fill: #FFC83D; } }
+@keyframes breathe { 50% { transform: scale(1.015, .975); } }
+@keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+@keyframes wave { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-22deg); } }
+@keyframes hop { 0%, 70%, 100% { transform: translateY(0); } 78% { transform: translateY(-14px); } 86% { transform: translateY(0); } 92% { transform: translateY(-6px); } }
+@keyframes wiggle { 0%, 60%, 100% { transform: rotate(0); } 70% { transform: rotate(-9deg); } 80% { transform: rotate(7deg); } 90% { transform: rotate(-4deg); } }
+@keyframes flick { from { transform: rotate(-6deg) scale(.94); } to { transform: rotate(8deg) scale(1.06); } }
+@keyframes twinkle { 0%, 100% { transform: scale(.3); opacity: .3; } 50% { transform: scale(1); opacity: 1; } }
+@keyframes float { 50% { transform: translateY(-9px); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pulse { 0%, 100% { transform: scale(.9); opacity: .18; } 50% { transform: scale(1.06); opacity: .38; } }
+@media (prefers-reduced-motion: reduce) { .bd * { animation: none !important; } }
+

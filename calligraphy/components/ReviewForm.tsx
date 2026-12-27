@@ -1,4 +1,5 @@
 'use client'
+import { url } from '@/lib/base'
 import { startTransition, useActionState, useState } from 'react'
 import { type FormState, review } from '@/app/actions'
 import { Glyph, type GlyphData } from './Glyph'
@@ -22,7 +23,7 @@ export function ReviewForm({ id, rows, page, grid, needReason }: {
     {rows.map(r => <section key={r.id} className="review-row">
       <div className="compare">
         <Glyph data={r.data} grid={grid} only={r.stroke} label={`范字 ${r.char}`} />
-        {r.mine && <img src={`/api/img/${r.mine}`} alt={`孩子写的「${r.char}」`} />}
+        {r.mine && <img src={url(`/api/img/${r.mine}`)} alt={`孩子写的「${r.char}」`} />}
       </div>
       <div className="scores">{r.dims.map(d => <Score key={d.id} name={`s:${r.id}:${d.id}`} label={d.name} rule={d.rule} value={d.score ?? 4} />)}</div>
     </section>)}

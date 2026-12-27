@@ -1,11 +1,11 @@
 # 每天写好几个字
 
 给自家孩子用的硬笔书法练习网站：出作业 → 纸上写 → 拍照上传 → 批改 → 针对薄弱点出下一份。
-规划见 [../tasks/prd-calligraphy-practice.md](../tasks/prd-calligraphy-practice.md)。和同目录的「聪明岛」是两个独立项目。
+规划见 [../tasks/prd-calligraphy-practice.md](../tasks/prd-calligraphy-practice.md)。它是「聪明岛」门户下的一个独立应用。
 
 ## 运行
 
-需要 Node.js 24 或更高版本。
+需要 Node.js 24 或更高版本。书法是聪明岛门户下的一个独立应用，依赖和启动都在**仓库根目录**进行：
 
 ```bash
 npm install
@@ -13,10 +13,12 @@ npm run build
 npm start
 ```
 
-电脑上打开 <http://localhost:3210>。平板和手机连同一个 Wi-Fi，打开 `http://电脑的局域网地址:3210`
-（在 Mac 上用 `ipconfig getifaddr en0` 查地址）。没有登录功能，不要把这个端口开放到外网。
+电脑上打开 <http://localhost:3200/play/calligraphy>。平板和手机连同一个 Wi-Fi，打开 `http://电脑的局域网地址:3200/play/calligraphy`
+（在 Mac 上用 `ipconfig getifaddr en0` 查地址）。书法自己的端口 3210 只有本机能访问，由门户转发。目前还没有登录功能，不要把 3200 端口开放到外网。
 
-改代码时用 `npm run dev`。测试用 `npm test`，类型检查用 `npm run typecheck`。
+改代码时在根目录用 `npm run dev`。只测书法：`npm test -w calligraphy`，类型检查 `npm run typecheck -w calligraphy`。
+
+代码里的图片地址、`fetch` 和普通 `<a>` 要用 `lib/base.ts` 的 `url()` 加上地址前缀；`Link` 和 `redirect` 会自动加。
 
 ## 一份作业里有什么
 

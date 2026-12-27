@@ -1,0 +1,10 @@
+{
+  "name": "@island/platform",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "各应用共用的服务器端平台库：数据库、账户、孩子、积分、存档",
+  "exports": { "./db": "./db.ts" },
+  "scripts": { "test": "vitest run", "typecheck": "tsc --noEmit" },
+  "devDependencies": { "@types/node": "^26.6.12", "typescript": "^7.1.2", "vitest": "^4.1.12" }
+}

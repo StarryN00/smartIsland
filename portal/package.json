@@ -1,0 +1,16 @@
+{
+  "name": "portal",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "聪明岛门户：唯一对外的入口",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "dev": "next dev -p 3200",
+    "build": "next build",
+    "start": "next start -H 0.0.0.0 -p 3200",
+    "typecheck": "next typegen && tsc --noEmit"
+  },
+  "dependencies": { "@island/platform": "*", "next": "^16.5.3", "react": "^19.3.1", "react-dom": "^19.3.1" },
+  "devDependencies": { "@types/node": "^26.6.12", "@types/react": "^19.3.4", "@types/react-dom": "^19.3.0", "typescript": "^7.1.2" }
+}

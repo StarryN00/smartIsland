@@ -1,0 +1,14 @@
+{
+  "name": "smart-island",
+  "private": true,
+  "description": "聪明岛：门户和各学习项目。根目录的数独是零依赖纯网页，不需要这里的任何东西",
+  "engines": { "node": ">=24" },
+  "workspaces": ["packages/*", "portal", "calligraphy"],
+  "scripts": {
+    "dev": "node tools/run-all.mjs dev",
+    "build": "npm run build --workspaces --if-present",
+    "start": "node tools/run-all.mjs start",
+    "test": "node --test tests/*.test.js && npm test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  }
+}

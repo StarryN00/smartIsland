@@ -1,3 +1,4 @@
+import { url } from '@/lib/base'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Stars, Top } from '@/components/Bits'
@@ -34,7 +35,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           <tbody>{trends.map(t => <tr key={t.d.id}><th>{t.d.name}</th>{seqs.map(s => <td key={s}>{t.points.find(p => p.seq === s)?.score.toFixed(1) ?? ''}</td>)}</tr>)}</tbody></table></div></details>
       </section>
       <section><h2>同一个字，前后比一比</h2>{pairs.length ? <ul className="pairs">{pairs.slice(0, 12).map(p => { const a = p[0], b = p[p.length - 1]; return <li key={a.char} className="panel"><h3>{a.char}</h3>
-        {[a, b].map((s, i) => <figure key={i}><img src={`/api/img/${s.file}`} alt={`第 ${s.seq} 次写的「${s.char}」`} loading="lazy" /><figcaption>第 {s.seq} 次</figcaption></figure>)}</li> })}</ul>
+        {[a, b].map((s, i) => <figure key={i}><img src={url(`/api/img/${s.file}`)} alt={`第 ${s.seq} 次写的「${s.char}」`} loading="lazy" /><figcaption>第 {s.seq} 次</figcaption></figure>)}</li> })}</ul>
         : <p className="hint">同一个字写过两次以后，会出现在这里。</p>}</section>
       <section><h2>全部作业</h2><ul className="past">{done.map(a => <li key={a.id}><Link href={`/a/${a.id}/result`}><span>第 {a.seq} 次<small>{a.done_at?.slice(0, 10)}</small></span>
         <em>{items(a.id).filter(i => i.kind !== 'drill').map(i => i.char).join('')}</em><Stars n={stars(evaluations(a.analysis_id!))} /></Link></li>)}</ul></section>

@@ -7,11 +7,11 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "next dev -p 3210",
+    "dev": "next dev -H 127.0.0.1 -p 3210",
     "build": "next build",
-    "start": "next start -H 0.0.0.0 -p 3210",
+    "start": "next start -H 127.0.0.1 -p 3210",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "build:chars": "node scripts/build-chars.ts",
     "build:words": "node scripts/build-words.ts"
   },

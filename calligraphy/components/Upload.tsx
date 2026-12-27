@@ -1,4 +1,5 @@
 'use client'
+import { url } from '@/lib/base'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 
@@ -50,7 +51,7 @@ export function Upload({ id, photos, ready, status: first, error: firstError }: 
   useEffect(() => {
     if (!running) return
     const t = setInterval(async () => {
-      const r = await fetch(`/api/assignments/${id}/analyze`).then(r => r.json()).catch(() => null)
+      const r = await fetch(url(`/api/assignments/${id}/analyze`)).then(r => r.json()).catch(() => null)
       if (r?.status === 'done') { clearInterval(t); router.push(`/a/${id}/result`) }
       if (r?.status === 'failed') { setRunning(false); setError(r.error ?? '批改失败，请重试') }
     }, 2000)
@@ -84,10 +85,10 @@ export function Upload({ id, photos, ready, status: first, error: firstError }: 
   async function send() {
     const f = new FormData()
     f.append('file', draft!.blob, 'photo.jpg')
-    if (await call(`/api/assignments/${id}/photos`, { method: 'POST', body: f }, '正在上传…')) { drop(); router.refresh() }
+    if (await call(url(`/api/assignments/${id}/photos`), { method: 'POST', body: f }, '正在上传…')) { drop(); router.refresh() }
   }
-  const remove = async (p: number) => { if (await call(`/api/photos/${p}`, { method: 'DELETE' }, '正在删除…')) router.refresh() }
-  const analyze = async () => { if (await call(`/api/assignments/${id}/analyze`, { method: 'POST' }, '正在交作业…')) setRunning(true) }
+  const remove = async (p: number) => { if (await call(url(`/api/photos/${p}`), { method: 'DELETE' }, '正在删除…')) router.refresh() }
+  const analyze = async () => { if (await call(url(`/api/assignments/${id}/analyze`), { method: 'POST' }, '正在交作业…')) setRunning(true) }
 
   if (running) return <div className="waiting" role="status"><span className="pen" aria-hidden />老师正在一个字一个字地看，大约要一分钟</div>
   return <div className="upload">
@@ -95,7 +96,7 @@ export function Upload({ id, photos, ready, status: first, error: firstError }: 
     <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={choose} />
     <input ref={album} type="file" accept="image/*" hidden onChange={choose} />
     {photos.length > 0 && <ul className="thumbs">{photos.map((p, i) => <li key={p.id}>
-      <img src={`/api/img/${p.file}`} alt={`第 ${i + 1} 张作业照片`} />
+      <img src={url(`/api/img/${p.file}`)} alt={`第 ${i + 1} 张作业照片`} />
       <span>{p.page ? `字帖第 ${p.page} 页，已对准格子` : '整页照片'}</span>
       <button type="button" className="link" disabled={!!busy} onClick={() => remove(p.id)}>删除重拍</button>
     </li>)}</ul>}
@@ -112,8 +113,8 @@ export function Upload({ id, photos, ready, status: first, error: firstError }: 
       <button type="button" className="btn" onClick={() => album.current!.click()} disabled={!!busy}>从相册选</button>
     </div>}
     {photos.length > 0 && !draft && (ready
-      ? <div className="row"><button type="button" className="btn main" onClick={analyze} disabled={!!busy}>交作业</button><a className="link" href={`/a/${id}/review`}>家长来批改</a></div>
-      : <div className="row"><a className="btn main" href={`/a/${id}/review`}>请家长批改</a></div>)}
+      ? <div className="row"><button type="button" className="btn main" onClick={analyze} disabled={!!busy}>交作业</button><a className="link" href={url(`/a/${id}/review`)}>家长来批改</a></div>
+      : <div className="row"><a className="btn main" href={url(`/a/${id}/review`)}>请家长批改</a></div>)}
     {busy && <p role="status">{busy}</p>}
     {error && <p className="error" role="alert">{error}</p>}
   </div>

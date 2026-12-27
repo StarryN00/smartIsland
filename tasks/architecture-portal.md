@@ -95,7 +95,8 @@
 ├─ index.html  core/  games/  audio/  css/  tests/  tools/     数独（单机版），保持可双击、零依赖
 ├─ shared/                       新增：浏览器端共用的普通 JS / CSS（数独和各应用都引入）
 │  ├─ theme.css                  设计变量（从风格预览里提取）
-│  └─ buddies.js                 伙伴数据和画法（全局变量 IslandBuddies）
+│  ├─ buddies.js                 伙伴数据和画法（全局变量 IslandBuddies）
+│  └─ buddies.css                伙伴的线条和动画
 ├─ packages/platform/            新增：服务器端共用库（TypeScript）
 │  ├─ db.ts                      打开共用数据库、migrate()
 │  ├─ auth.ts                    密码、会话、getSession / requireAccount / requireKid
@@ -341,7 +342,7 @@ export const PROJECTS = [
 
 ### 5.2 伙伴（`shared/buddies.js`）
 
-普通脚本，定义全局变量 `IslandBuddies = { list, draw(id), unlocked(points), fromLegacyIndex(i) }`。数独直接用 `<script>` 引入；门户用 `<Script>` 引入同一个文件，画出来的 SVG 字符串用 `dangerouslySetInnerHTML` 放进页面。
+普通脚本，定义全局变量 `IslandBuddies = { list, tiers, get(id), draw(id), unlocked(points), fromLegacyIndex(i) }`。数独直接用 `<script>` 引入；门户用 `<Script>` 引入同一个文件，画出来的 SVG 字符串用 `dangerouslySetInnerHTML` 放进页面。
 
 画法和动画直接从 [../design/style-preview.html](../design/style-preview.html) 的"伙伴屋"部分搬过来（`BUDDIES` 数组、`draw()`、相关 CSS 动画）。
 
@@ -486,7 +487,7 @@ window.__ISLAND_BOOT__ = {
 | `STORAGE_DIR` | 共用的数据库和照片目录，写绝对路径 | 仓库根目录下的 `storage/` |
 | `PUBLIC_ORIGIN` | 对外的地址，如 `https://island.example.com`；用于 `Origin` 校验和 Cookie 的 `Secure` | `http://localhost:3200` |
 | `GUEST_SECRET` | 给游客试玩 Cookie 签名的密钥 | 无；不设则拒绝启动 |
-| `CALLIGRAPHY_URL` | 门户转发书法的目标地址 | `http://localhost:3210` |
+| `CALLIGRAPHY_URL` | 门户转发书法的目标地址。构建时写死，改了要重新 build | `http://127.0.0.1:3210` |
 | `REGISTRATION` | `open` / `invite` / `closed` | `invite` |
 | `INVITE_CODE` | 邀请码 | 无；`invite` 模式下不设则拒绝启动 |
 | `AI_*` | 书法批改，沿用现有变量 | 不开启 |
@@ -502,7 +503,7 @@ window.__ISLAND_BOOT__ = {
 
 每个阶段结束都要：现有测试通过、数独双击能玩、提交一次。
 
-### 阶段 0：准备
+### 阶段 0：准备（已完成）
 
 - 根目录加 `package.json`（workspaces）；新建 `packages/platform`（先只有 `db.ts` 和空的 `migrate()`）、`shared/theme.css`、`shared/buddies.js`。
 - 新建 `portal/` 应用骨架，配好对书法的转发；书法设 `basePath`。

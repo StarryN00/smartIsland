@@ -36,6 +36,13 @@ export function pen(ch: string): { w: number; d: string } | null {
   return pens![ch] ?? null
 }
 
+let strokes: string | undefined
+/** 笔顺数据包的位置。用工作区安装时，依赖可能在上一层的 node_modules 里 */
+function strokesDir(): string {
+  return strokes ??= ['.', '..'].map(up => join(/* turbopackIgnore: true */ process.cwd(), up, 'node_modules/hanzi-writer-data')).find(d => existsSync(d))
+    ?? (() => { throw new Error('没有找到笔顺数据，请先运行 npm install') })()
+}
+
 const cache = new Map<string, Glyph | null>()
 
 /** 读取一个字的笔顺轮廓。原始坐标 y 轴向上，这里统一翻成向下，范围 0–1024 */
@@ -43,7 +50,7 @@ export function glyph(char: string): Glyph | null {
   if (cache.has(char)) return cache.get(char)!
   const line = control(char)
   if (line) { cache.set(char, line); return line }
-  const file = join(/* turbopackIgnore: true */ process.cwd(), 'node_modules/hanzi-writer-data', `${char}.json`)
+  const file = join(/* turbopackIgnore: true */ strokesDir(), `${char}.json`)
   let g: Glyph | null = null
   if ([...char].length === 1 && !/[./\\]/.test(char) && existsSync(file)) {
     const raw = JSON.parse(readFileSync(file, 'utf8')) as Glyph
