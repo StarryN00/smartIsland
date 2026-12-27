@@ -12,11 +12,13 @@ const swap = (html, from, to) => {
   if (!html.includes(from)) throw new Error(`index.html 里找不到：${from}`)
   return html.replace(from, () => to)
 }
+const version = f => createHash('sha1').update(readFileSync(join(root, f))).digest('hex').slice(0, 10)
 let html = readFileSync(join(root, 'index.html'), 'utf8')
 // 按文件内容加版本号，改过的文件才会重新下载
 html = html.replace(/(src|href)="([^"]+\.(?:js|css))"/g, (_, k, f) =>
-  `${k}="${f}?v=${createHash('sha1').update(readFileSync(join(root, f))).digest('hex').slice(0, 10)}"`)
+  `${k}="${f}?v=${version(f)}"`)
 // 地址是 /play/sudoku（没有结尾的斜杠），用 base 让相对路径仍然对得上
 html = swap(html, '<head>', '<head>\n<base href="/play/sudoku/">')
-html = swap(html, '<script src="core/store.js', '<script src="/api/play/boot.js?project=sudoku"></script>\n<script src="core/store.js')
+// 启动信息和登录后的存档只有门户版需要。remote.js 不在 index.html 里，版本号在这里加
+html = swap(html, '<script src="core/store.js', `<script src="/api/play/boot.js?project=sudoku"></script>\n<script src="core/remote.js?v=${version('core/remote.js')}"></script>\n<script src="core/store.js`)
 writeFileSync(join(out, 'index.html'), html)

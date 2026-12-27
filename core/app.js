@@ -21,20 +21,25 @@
   Island.allShouts = () => [...new Set(games.flatMap(g => g.shouts ? g.shouts() : []))];
   Island.go = path => {
     // 在门户里，首页和伙伴屋用门户的
-    if (boot && path === '') location.href = boot.home;
-    else if (boot && path === 'pets') location.href = boot.me;
+    if (boot && (path === '' || path === 'pets')) {
+      const to = path ? boot.me : boot.home;
+      // 先把进度发完再走，首页看到的才是最新的
+      if (store.remote) store.remote.flush().then(() => { location.href = to; }); else location.href = to;
+    }
     else location.hash = '#/' + path;
   };
 
   // ---------- 积分 ----------
   const friendCount = pts => PETS.filter(p => pts >= p.need).length;
 
-  Island.addPoints = function (n) {
+  /** reason 会记进账本，给家长看 */
+  Island.addPoints = function (n, reason = '练习') {
     const before = friendCount(store.data.points);
     store.data.points += n;
     store.today().points += n;
     const after = friendCount(store.data.points);
     for (let i = before; i < after; i++) newFriends.push(PETS[i]);
+    if (store.remote) store.remote.points(n, reason);
     store.save();
     if (pointsEl) {
       pointsEl.lastChild.textContent = store.data.points;
@@ -91,7 +96,7 @@
     const draw = () => list.replaceChildren(...PETS.map(p => {
       const open = store.data.points >= p.need;
       return h('button.pet-card', { class: open ? '' : 'locked', disabled: !open, 'aria-pressed': String(p.id === store.data.buddy), onclick: () => {
-        store.data.buddy = p.id; store.save(); Island.sfx('right'); Island.say(SAY.hello(p)); draw();
+        store.setBuddy(p.id); Island.sfx('right'); Island.say(SAY.hello(p)); draw();
       } }, pet(p.id, p.id === store.data.buddy ? 'happy' : 'ok'), h('b', null, open ? p.name : '？？'),
       h('span', null, !open ? `${p.need} 分` : p.id === store.data.buddy ? '正在陪你' : '选它'));
     }));
@@ -160,7 +165,7 @@
         h('p.gain', null, `+${o.points} 分`),
         (o.lines || []).map(t => typeof t === 'string' ? h('p', null, t) : t),
         friends.map(p => h('div.new-friend', null, pet(p.id, 'happy'), h('div', null, h('b', null, `新伙伴${p.name}来啦！`),
-          h('button.link', { onclick: e => { store.data.buddy = p.id; store.save(); e.target.textContent = '好，它会陪着你'; } }, '让它陪我')))),
+          h('button.link', { onclick: e => { store.setBuddy(p.id); e.target.textContent = '好，它会陪着你'; } }, '让它陪我')))),
         rest && h('p.rest', null, '玩了 20 分钟啦，看看窗外，让眼睛休息一下。'),
         h('div.modal-actions', null, o.actions.map(a => h('button.btn', { class: a.main ? '' : 'plain', onclick: () => { box.remove(); a.run(); } }, a.label)))));
     document.getElementById('app').append(box);
@@ -206,6 +211,11 @@
 
   Island.start = function () {
     window.addEventListener('hashchange', route);
+    if (store.remote) {
+      const flush = () => { if (document.hidden) store.remote.flush(true); };
+      document.addEventListener('visibilitychange', flush);
+      window.addEventListener('pagehide', () => store.remote.flush(true));
+    }
     let last = Date.now();
     setInterval(() => {
       const now = Date.now(), dt = (now - last) / 1000; last = now;
@@ -213,6 +223,7 @@
       if (dt > 120) { streakSeconds = 0; return; }
       if (!playing || document.hidden) return;
       store.today().seconds += Math.round(dt); streakSeconds += dt;
+      if (store.remote) store.remote.time(Math.round(dt));
       store.save();
     }, 5000);
     route();

@@ -331,7 +331,7 @@ export const PROJECTS = [
     points: { perEvent: 200, perDay: 1000 } },
   { id: 'sudoku', subject: 'math', name: '数独山谷', what: '数独',
     href: '/play/sudoku/', theme: 'notebook', grades: [1, 6], guest: 'trial',
-    points: { perEvent: 200, perDay: 3000 } },
+    points: { perEvent: 200, perDay: 6000 } },
 ] as const
 ```
 
@@ -368,7 +368,7 @@ export const PROJECTS = [
 
 页面上的表单（注册、登录、选孩子、孩子管理）用 Server Action。下面这些 JSON 接口都在门户应用里，是给纯静态的数独用的，也是以后其他静态项目接入的方式。有服务器的应用（如书法）不调这些接口，直接用 `packages/platform` 的函数。
 
-所有接口：响应带 `Cache-Control: no-store`；非 GET 检查 `Origin`；身份从 Cookie 取，**请求里不接受 `kid_id`**。
+所有接口：响应带 `Cache-Control: no-store`；非 GET 检查 `Origin`；身份从 Cookie 取，**不接受用请求里的 `kid` 当身份**。
 
 ### `GET /api/play/boot.js?project=sudoku`
 
@@ -379,7 +379,7 @@ window.__ISLAND_BOOT__ = {
   mode: 'kid',                       // 'kid' | 'guest'
   project: 'sudoku', subject: '数学',
   home: '/', me: '/me', register: '/register',   // 门户里各页面的地址
-  kid: { nickname: '小宇', points: 1280, buddy: 'owl' },
+  kid: { id: 3, nickname: '小宇', points: 1280, buddy: 'owl' },
   progress: { /* 这个项目的存档 */ }, rev: 12,
   trial: null                        // 游客时为 { endsAt: '2027-01-02T08:00:00Z', daysLeft: 2 }
 };
@@ -392,11 +392,11 @@ window.__ISLAND_BOOT__ = {
 
 ### `PUT /api/play/progress`
 
-请求 `{ project, rev, data }`。`rev` 等于库里的值才写入，写入后 `rev + 1`，返回 `{ rev }`。不相等返回 409 和 `{ rev, data }`（服务器上的版本）。`data` 超过 256 KB 返回 413。
+请求 `{ project, kid, rev, data }`。`rev` 等于库里的值才写入，写入后 `rev + 1`，返回 `{ rev }`。不相等返回 409 和 `{ rev, data }`（服务器上的版本）。`data` 超过 256 KB 返回 413。
 
 ### `POST /api/play/points`
 
-请求 `{ project, amount, reason, key }`。在一个事务里：插入 `point_events`、更新 `kids.points`、更新 `daily_stats`。返回 `{ points, newBuddies: ['cat'] }`。
+请求 `{ project, kid, amount, reason, key, day }`。在一个事务里：插入 `point_events`、更新 `kids.points`、更新 `daily_stats`。返回 `{ points }`。
 
 - `key` 重复：不重复加分，返回当前积分（幂等）。
 - `amount` 超过单次上限，或当天累计超过单日上限：返回 422，不加分。
@@ -404,11 +404,11 @@ window.__ISLAND_BOOT__ = {
 
 ### `POST /api/play/time`
 
-请求 `{ project, day, seconds }`，累加到 `daily_stats`。单次最多 300 秒。
+请求 `{ project, kid, day, seconds }`，累加到 `daily_stats`。单次最多 300 秒。
 
 ### `POST /api/guest/merge`
 
-请求 `{ legacy }`（`smart-island:v1` 的完整内容）。规则见 4.6。返回 `{ merged: true, points }` 或 `{ merged: false, reason }`。
+请求 `{ project: 'sudoku', kid, legacy, replace? }`（`legacy` 是 `smart-island:v1` 的完整内容；`replace` 要先解锁家长区）。规则见 4.6。返回 `{ merged, points }`。
 
 ---
 
@@ -522,8 +522,6 @@ window.__ISLAND_BOOT__ = {
 ### 阶段 2：账户和孩子（已完成）
 
 > - 账户逻辑在 `packages/platform/auth.ts`，不依赖 Next；取 Cookie 和跳转在各应用的 `lib/auth.ts`。
-> - `point_events`、`daily_stats`、`progress` 三张表还没建，阶段 3 用到时再加。
-> - 登录后，**数独的进度、积分、伙伴仍存在当前设备的浏览器里，同一台设备上的几个孩子共用**，阶段 3 改成跟着孩子走。
 > - 给 AI 参考的「家长改分记录」只取自己家的，不同账户互不影响。
 
 - 第 3 节的表；注册、登录、退出、会话、限流；"谁来玩"、添加孩子；家长解锁；书法改用共用数据库、接入登录和权限；旧数据迁移脚本；重置密码脚本。
@@ -535,7 +533,17 @@ window.__ISLAND_BOOT__ = {
   - 门户和书法同时在写数据库时不报"数据库被锁"；
   - 上述每条都有自动化测试。
 
-### 阶段 3：数独同步和积分
+### 阶段 3：数独同步和积分（已完成）
+
+> 和最初设计不同的地方：
+> - **不丢分**：没发出去的积分和存档先留在浏览器里（按孩子分开），断网或关页面后，下次打开接着发。代码在 `core/remote.js`，只有门户版加载。
+> - **写接口要带 `kid`**：只用来核对页面打开时的孩子和现在登录的是不是同一个，不一致返回 409（`reason: 'kid'`）。身份仍只取自 Cookie。
+> - **409 带 `reason`**：`rev` 是别的设备改过，`kid` 是换了孩子。回复丢失时，客户端会把同一份内容原样重发，和服务器上的一样就接着用，不当成冲突。
+> - **多了 `POST /api/play/buddy`**：数独过关弹窗里的「让它陪我」要存到账户。服务器会检查积分够不够。
+> - **并入**：账户里只有一个孩子时自动并入；有几个孩子时先问「是谁玩的」。家长中心的覆盖只针对当前选中的孩子，换下来的存档留在 `progress` 的 `sudoku:replaced`。
+> - 单机版和门户的网址不同，浏览器存档不通，所以家长中心可以导入单机版的备份文件（走同一个并入接口）。
+> - 数独单日积分上限从 3000 提到 6000（一局九宫格就有 700 分左右）；按服务器收到的时间算最近 24 小时。
+> - 每日统计按 `TZ` 对应的本地日期，部署到时区不同的机器上要设 `TZ=Asia/Shanghai`。
 
 - `boot.js` 和三个接口；`store.js`、`app.js` 的改造；游客进度并入；伙伴全站化；家长中心的学习报告（按科目汇总 `daily_stats`）。
 - **验收**：

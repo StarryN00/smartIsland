@@ -20,7 +20,7 @@ export const messageOf = (e: unknown) => {
   return '出错了，请再试一次'
 }
 
-export interface Kid { id: number; account_id: number; nickname: string; avatar: string; grade: number | null }
+export interface Kid { id: number; account_id: number; nickname: string; avatar: string; grade: number | null; points: number; buddy: string }
 export interface Session { account: { id: number; login: string }; kid: Kid | null; parent: boolean }
 
 const iso = (t = Date.now()) => new Date(t).toISOString()
@@ -187,7 +187,7 @@ export async function resetPassword(input: string): Promise<string> {
 }
 
 // ---------- 孩子 ----------
-const KID = 'id, account_id, nickname, avatar, grade'
+const KID = 'id, account_id, nickname, avatar, grade, points, buddy'
 export const kids = (accountId: number) => all<Kid>(`SELECT ${KID} FROM kids WHERE account_id = ? AND deleted_at IS NULL ORDER BY id`, accountId)
 export const kidOf = (accountId: number, id: number) => one<Kid>(`SELECT ${KID} FROM kids WHERE id = ? AND account_id = ? AND deleted_at IS NULL`, id, accountId)
 

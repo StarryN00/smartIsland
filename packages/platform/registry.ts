@@ -23,7 +23,7 @@ export const PROJECTS: Project[] = [
   { id: 'calligraphy', subject: 'chinese', name: '墨香书院', what: '硬笔书法', tip: '一笔一画写好字',
     href: '/play/calligraphy', theme: 'ink', grades: [1, 6], guest: 'none', points: { perEvent: 200, perDay: 1000 } },
   { id: 'sudoku', subject: 'math', name: '数独山谷', what: '数独', tip: '用小侦探的眼睛找数字',
-    href: '/play/sudoku', theme: 'notebook', grades: [1, 6], guest: 'trial', points: { perEvent: 200, perDay: 3000 } },
+    href: '/play/sudoku', theme: 'notebook', grades: [1, 6], guest: 'trial', points: { perEvent: 200, perDay: 6000 } },
 ]
 export const project = (id: string | null) => PROJECTS.find(p => p.id === id)
 export const subjectOf = (p: Project) => SUBJECTS.find(s => s.id === p.subject)!

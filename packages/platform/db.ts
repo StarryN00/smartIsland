@@ -6,7 +6,7 @@ import { DatabaseSync } from 'node:sqlite'
 /** 共用数据目录。默认是仓库根目录下的 storage/（各应用都在自己的目录里启动，往上一层就是根目录） */
 export const storageDir = () => process.env.STORAGE_DIR ?? join(/* turbopackIgnore: true */ process.cwd(), '..', 'storage')
 
-// 时间一律存 UTC 的 ISO 字符串。积分、存档的表在阶段 3 加
+// 时间一律存 UTC 的 ISO 字符串
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS accounts (
   id INTEGER PRIMARY KEY, login TEXT NOT NULL UNIQUE, login_type TEXT NOT NULL, password_hash TEXT NOT NULL,
@@ -27,6 +27,23 @@ CREATE TABLE IF NOT EXISTS sessions (
 CREATE INDEX IF NOT EXISTS i_sessions_account ON sessions(account_id);
 CREATE TABLE IF NOT EXISTS login_attempts (id INTEGER PRIMARY KEY, login TEXT NOT NULL, ip TEXT NOT NULL, at TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS i_attempts ON login_attempts(at);
+-- 积分账本：kids.points 等于这里的总和。idem_key 防止同一笔重复记
+CREATE TABLE IF NOT EXISTS point_events (
+  id INTEGER PRIMARY KEY, kid_id INTEGER NOT NULL REFERENCES kids(id) ON DELETE CASCADE, project TEXT NOT NULL,
+  amount INTEGER NOT NULL CHECK (amount > 0), reason TEXT NOT NULL, idem_key TEXT NOT NULL, created_at TEXT NOT NULL,
+  UNIQUE (kid_id, idem_key)
+);
+CREATE INDEX IF NOT EXISTS i_points_recent ON point_events(kid_id, created_at);
+-- day 是孩子所在地的日期，由浏览器给出
+CREATE TABLE IF NOT EXISTS daily_stats (
+  kid_id INTEGER NOT NULL REFERENCES kids(id) ON DELETE CASCADE, day TEXT NOT NULL, project TEXT NOT NULL,
+  points INTEGER NOT NULL DEFAULT 0, seconds INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (kid_id, day, project)
+);
+-- 项目存档：内容由项目自己定，rev 每写一次加 1，用来发现两台设备同时改
+CREATE TABLE IF NOT EXISTS progress (
+  kid_id INTEGER NOT NULL REFERENCES kids(id) ON DELETE CASCADE, project TEXT NOT NULL, data TEXT NOT NULL,
+  rev INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL, PRIMARY KEY (kid_id, project)
+);
 `
 
 /** 建平台表、补列。每个应用启动时都会调用，必须能重复执行 */

@@ -154,7 +154,7 @@
         let n = helped ? 5 : 10;
         if (!helped) { st.combo++; if (tech && tech !== 'last') n += 5; if (st.combo % 5 === 0) n += 10; }
         else st.combo = 0;
-        st.points += n; Island.addPoints(n);
+        st.points += n; Island.addPoints(n, helped ? '看提示后答对' : '答对');
         Island.sfx('right', st.combo);
         return n;
       },
@@ -178,7 +178,7 @@
     if (lv.daily) d.daily[lv.daily].done = true;
     else if (!lv.free) d.levels[lv.id] = { stars: Math.max(n, first ? 0 : d.levels[lv.id].stars) };
     delete d.saved;
-    st.points += bonus; Island.addPoints(bonus);
+    st.points += bonus; Island.addPoints(bonus, lv.daily ? '完成今日一题' : lv.free ? '完成自由练习' : '过关');
     api.setPlaying(false);
     const idx = L.all.findIndex(l => l.id === lv.id), next = idx >= 0 && L.all[idx + 1];
     Island.finish({

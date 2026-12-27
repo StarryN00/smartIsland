@@ -139,10 +139,24 @@ h1.logo { font: 700 30px/1 var(--font-title); }
 .sheet h2 { font: 700 24px/1.3 var(--font-title); }
 .sheet details { border-bottom: 1.5px dashed rgba(45,42,62,.3); }
 .sheet summary { display: flex; align-items: center; gap: 12px; min-height: 60px; cursor: pointer; }
-.sheet summary::after { content: "打开"; margin-left: auto; color: var(--soft); font-size: 15px; }
+.sheet summary::after { content: "打开"; margin-left: auto; flex: none; color: var(--soft); font-size: 15px; }
+.sheet summary b { flex: none; max-width: 60%; }
+.sheet summary small { line-height: 1.4; }
 .sheet details[open] summary::after { content: "收起"; }
 .sheet details .form { padding: 6px 0 22px; }
 .sheet > form { margin-top: 18px; }
+.ask { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin: -8px 0 24px; padding: 14px 20px; background: #FFE98A; border: 2px solid var(--ink); border-radius: 3px 3px 18px 3px; }
+.report { padding: 4px 0 18px; }
+.report h3 { font: 700 19px/1.4 var(--font-title); }
+.report ul { margin: 4px 0 10px; padding: 0; list-style: none; }
+.report li b { margin-right: 10px; }
+.report table { width: 100%; border-collapse: collapse; font-size: 16px; }
+.report th, .report td { text-align: left; padding: 6px 4px; border-bottom: 1px solid rgba(45,42,62,.15); font-variant-numeric: tabular-nums; }
+.report .cap { margin-top: 8px; font-size: 15px; color: var(--soft); }
+.import { display: grid; gap: 6px; font-weight: 700; }
+.import small { font-weight: 400; color: var(--soft); }
+.import input { font: inherit; font-weight: 400; font-size: 15px; max-width: 100%; min-height: 48px; padding: 8px 0; }
+.replace { display: grid; gap: 10px; justify-items: start; padding-bottom: 20px; }
 .hello { margin: -8px 0 22px; }
 .hello a { display: inline-block; padding: 10px 18px; background: #FFE98A; border: 2px solid var(--ink); border-radius: 3px 3px 16px 3px; }
 

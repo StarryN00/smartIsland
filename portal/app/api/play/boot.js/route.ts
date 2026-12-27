@@ -1,3 +1,4 @@
+import { progressOf } from '@island/platform/play'
 import { project, subjectOf } from '@island/platform/registry'
 import { getSession } from '@/lib/auth'
 import { guestTrial, trialOver } from '@/lib/guest'
@@ -12,8 +13,11 @@ export async function GET(req: Request) {
   const boot = (who: object) => `window.__ISLAND_BOOT__=${JSON.stringify({
     ...who, project: p.id, subject: subjectOf(p).name, home: '/', me: '/me', register: '/register',
   }).replaceAll('<', '\\u003c')};`
-  // 登录后的存档和积分同步在阶段 3 做，目前仍存在这台设备上
-  const js = s ? (s.kid ? boot({ mode: 'kid', kid: { nickname: s.kid.nickname }, trial: null }) : leave('/who'))
+  const saved = s?.kid ? progressOf(s.kid.id, p.id) : null
+  const js = s ? (s.kid ? boot({
+    mode: 'kid', trial: null, kid: { id: s.kid.id, nickname: s.kid.nickname, points: s.kid.points, buddy: s.kid.buddy },
+    progress: saved?.data ?? null, rev: saved?.rev ?? 0,
+  }) : leave('/who'))
     : p.guest === 'none' || !t ? leave('/welcome') : t.expired ? leave(trialOver)
     : boot({ mode: 'guest', trial: { endsAt: t.endsAt, daysLeft: t.daysLeft } })
   return new Response(js, { headers: { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store' } })

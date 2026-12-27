@@ -1,9 +1,12 @@
-import { DEFAULT_NICKNAME } from '@island/platform/auth'
+import { DEFAULT_NICKNAME, kids } from '@island/platform/auth'
+import { untouched } from '@island/platform/play'
 import { PROJECTS, SUBJECTS, type Project } from '@island/platform/registry'
 import Link from 'next/link'
 import type { CSSProperties } from 'react'
 import { Atom, Planet, ProjectArt, SubjectIcon } from '@/components/Art'
 import { Hero, SudokuTag } from '@/components/Hero'
+import { GuestMerge } from '@/components/GuestMerge'
+import { Saved } from '@/components/Saved'
 import { TopBar } from '@/components/TopBar'
 import { requireVisitor } from '@/lib/auth'
 
@@ -20,10 +23,11 @@ function Card({ p, guest }: { p: Project; guest: boolean }) {
 
 export default async function Home() {
   const v = await requireVisitor()
-  return <main>
+  return <main><Saved v={v}>
     <Planet /><Atom />
     <TopBar kid={v.kid && { nickname: v.kid.nickname, avatar: v.kid.avatar }} daysLeft={v.daysLeft} />
     <Hero name={v.kid?.nickname ?? DEFAULT_NICKNAME} />
+    {v.kid && untouched(v.kid.id) && <GuestMerge kid={v.kid.id} name={v.kid.nickname} ask={kids(v.kid.account_id).length > 1} />}
     {v.kid?.nickname === DEFAULT_NICKNAME && <p className="hello"><Link href="/parent">请家长给{DEFAULT_NICKNAME}起个名字</Link></p>}
     {SUBJECTS.filter(s => !s.soon).map(s => {
       const list = PROJECTS.filter(p => p.subject === s.id)
@@ -36,5 +40,5 @@ export default async function Home() {
       </section>
     })}
     <p className="more"><b>更多科目</b>{SUBJECTS.filter(s => s.soon).map(s => <span key={s.id} style={vars({ '--sc': s.color })}>{s.name} · 即将开放</span>)}</p>
-  </main>
+  </Saved></main>
 }

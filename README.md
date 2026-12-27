@@ -14,7 +14,7 @@
 ./deploy-nas.sh
 ```
 
-进度存在当前浏览器里，换设备、换打开方式都会从头开始。可以在「家长入口」里备份，再到新的地方恢复。
+单机版的进度存在当前浏览器里，换设备、换打开方式都会从头开始。可以在「家长入口」里备份，再到新的地方恢复。
 
 ## 门户（建设中）
 
@@ -36,7 +36,9 @@ npm run invite
 npm run reset-password -- 家长的账号
 ```
 
-账户、孩子档案、书法作业和照片都在 `storage/`，不会提交到 git。可以改的配置见 [portal/.env.example](portal/.env.example)。下面讲的都是单机版数独，不需要这些。
+登录后，数独的进度、积分和伙伴跟着孩子走，换设备也一样。单机版（双击或 NAS）的进度不会自动进到账户里：先在单机版的「家长入口」点「备份进度」，再到门户的家长中心，打开孩子，导入这个文件。
+
+账户、孩子档案、数独进度、书法作业和照片都在 `storage/`，不会提交到 git。可以改的配置见 [portal/.env.example](portal/.env.example)。下面讲的都是单机版数独，不需要这些。
 
 ## 孩子会学到什么
 
@@ -70,6 +72,7 @@ games/sudoku/game.js     数独界面和讲解
 games/sudoku/lines.js    数独的全部台词
 audio/                   台词录音（自动生成，不要手改）
 tools/make-voice.sh      改了台词后，用它补录
+core/remote.js           门户里登录后的存档，单机版不会加载
 shared/                  伙伴和设计变量，和门户共用；加伙伴改 buddies.js
 tests/                   出题、录音和伙伴测试：node --test tests/*.test.js
 ```
