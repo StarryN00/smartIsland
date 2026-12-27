@@ -11,6 +11,9 @@
     "test": "node --test tests/*.test.js && npm test --workspaces --if-present",
     "invite": "node tools/account.mts invite",
     "reset-password": "node tools/account.mts reset-password",
+    "restore-account": "node tools/account.mts restore-account",
+    "backup": "node tools/maintain.mts backup",
+    "cleanup": "node tools/maintain.mts cleanup",
     "typecheck": "npm run typecheck --workspaces --if-present"
   }
 }

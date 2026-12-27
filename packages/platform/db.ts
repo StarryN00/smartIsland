@@ -8,12 +8,13 @@ export const storageDir = () => process.env.STORAGE_DIR ?? join(/* turbopackIgno
 
 // 时间一律存 UTC 的 ISO 字符串
 const SCHEMA = `
+-- AUTOINCREMENT：彻底删除后编号不再给别人用，免得旧设备上没发完的进度记到新孩子头上
 CREATE TABLE IF NOT EXISTS accounts (
-  id INTEGER PRIMARY KEY, login TEXT NOT NULL UNIQUE, login_type TEXT NOT NULL, password_hash TEXT NOT NULL,
-  consent_at TEXT NOT NULL, created_at TEXT NOT NULL, disabled_at TEXT
+  id INTEGER PRIMARY KEY AUTOINCREMENT, login TEXT NOT NULL UNIQUE, login_type TEXT NOT NULL, password_hash TEXT NOT NULL,
+  consent_at TEXT NOT NULL, created_at TEXT NOT NULL, disabled_at TEXT, deleted_at TEXT
 );
 CREATE TABLE IF NOT EXISTS kids (
-  id INTEGER PRIMARY KEY, account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  id INTEGER PRIMARY KEY AUTOINCREMENT, account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
   nickname TEXT NOT NULL, avatar TEXT NOT NULL, grade INTEGER, buddy TEXT NOT NULL DEFAULT 'dou',
   points INTEGER NOT NULL DEFAULT 0, settings TEXT NOT NULL DEFAULT '{}', created_at TEXT NOT NULL, deleted_at TEXT
 );
@@ -46,11 +47,19 @@ CREATE TABLE IF NOT EXISTS progress (
 );
 `
 
+/** 旧数据库缺这一列时补上 */
+function add(d: DatabaseSync, table: string, column: string, type: string) {
+  if (!d.prepare(`SELECT 1 FROM pragma_table_info('${table}') WHERE name = ?`).get(column)) d.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`)
+}
 /** 建平台表、补列。每个应用启动时都会调用，必须能重复执行 */
 export function migrate(d: DatabaseSync) {
   // 整体放进写事务，几个应用同时启动时排队建表
   d.exec('BEGIN IMMEDIATE')
-  try { d.exec(SCHEMA); d.exec('COMMIT') } catch (e) { d.exec('ROLLBACK'); throw e }
+  try {
+    d.exec(SCHEMA)
+    add(d, 'accounts', 'deleted_at', 'TEXT')
+    d.exec('COMMIT')
+  } catch (e) { d.exec('ROLLBACK'); throw e }
 }
 
 /** 新数据库第一次切到 WAL 时，SQLite 遇到别的进程占用会立即报错，不理会 busy_timeout，所以自己重试 */

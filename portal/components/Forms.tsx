@@ -1,6 +1,6 @@
 'use client'
 import { startTransition, useActionState, useEffect, useState } from 'react'
-import { changePassword, type FormState, login, register, saveKid, unlock } from '@/app/account-actions'
+import { changePassword, deleteAccount, type FormState, login, register, removeKid, restoreKid, saveKid, unlock } from '@/app/account-actions'
 import { Avatar, AVATAR_NAMES } from './Avatar'
 
 type Action = (s: FormState, f: FormData) => Promise<FormState>
@@ -20,6 +20,7 @@ export function RegisterForm({ invite }: { invite: boolean }) {
     <Login /><Password label="设一个密码" fresh />
     {invite && <label>邀请码<input name="invite" required maxLength={64} autoComplete="off" autoCapitalize="characters" spellCheck={false} /></label>}
     <label className="check"><input type="checkbox" name="consent" required /><span>我是孩子的家长，同意保存孩子的昵称、年级、练习记录和书法作业照片。开启 AI 批改后，交作业时照片会发给 AI 服务。</span></label>
+    <a className="quiet" href="/privacy" target="_blank">看隐私说明</a>
     <Err state={f.state} /><button className="btn yellow" disabled={f.busy}>{f.busy ? '正在注册…' : '注册，马上开始'}</button>
   </form>
 }
@@ -41,6 +42,21 @@ export function PasswordForm() {
   return <form className="form" onSubmit={f.onSubmit}><Password label="现在的密码" name="old" /><Password label="新密码" fresh /><Err state={f.state} />
     {f.state.ok && <p role="status">{f.state.ok}</p>}<button className="btn" disabled={f.busy}>改密码</button></form>
 }
+export function DeleteAccountForm({ days }: { days: number }) {
+  const f = useForm(deleteAccount)
+  return <form className="form" onSubmit={f.onSubmit}>
+    <p>所有孩子的进度、星星、书法作业和照片都会删除，所有设备马上退出。{days} 天内可以找管理员恢复，之后就找不回来了。需要留底的话，请先下载数据。</p>
+    <Password label="输入密码确认" /><Err state={f.state} /><button className="btn danger" disabled={f.busy}>{f.busy ? '正在删除…' : '删除账户'}</button></form>
+}
+/** 点一下就执行的按钮。ask 是执行前要确认的话 */
+function Act({ run, ask, children }: { run: () => Promise<FormState>; ask?: string; children: React.ReactNode }) {
+  const [state, go, busy] = useActionState(run, {})
+  return <><button type="button" className="btn small plain" disabled={busy} onClick={() => { if (!ask || confirm(ask)) startTransition(go) }}>{children}</button><Err state={state} /></>
+}
+export const DeleteKid = ({ id, name, days }: { id: number; name: string; days: number }) => <div className="act">
+  <Act run={() => removeKid(id)} ask={`删除${name}吗？进度、星星、书法作业和照片都会一起删除。${days} 天内可以在家长中心恢复。`}>删除{name}</Act></div>
+export const RestoreKid = ({ id, name, left }: { id: number; name: string; left: number }) => <div className="act row">
+  <span><b>{name}</b> 已删除，还有 {left} 天彻底清除</span><Act run={() => restoreKid(id)}>恢复</Act></div>
 const GRADES = ['一', '二', '三', '四', '五', '六']
 export function KidForm({ kid }: { kid?: { id: number; nickname: string; avatar: string; grade: number | null } }) {
   const f = useForm(saveKid.bind(null, kid?.id ?? null))

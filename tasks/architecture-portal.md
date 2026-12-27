@@ -127,13 +127,14 @@
 ```sql
 -- 家长账户
 CREATE TABLE accounts (
-  id INTEGER PRIMARY KEY,
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
   login TEXT NOT NULL UNIQUE,            -- 邮箱或手机号，存之前去空格、转小写
   login_type TEXT NOT NULL,              -- 'email' | 'phone'，按格式判断
   password_hash TEXT NOT NULL,           -- scrypt$N$r$p$盐$哈希
   consent_at TEXT NOT NULL,              -- 同意隐私说明的时间
   created_at TEXT NOT NULL,
-  disabled_at TEXT
+  disabled_at TEXT,
+  deleted_at TEXT                        -- 软删除，同时把 login 改名，让原账号可以重新注册
 );
 
 -- 会话
@@ -147,7 +148,7 @@ CREATE TABLE sessions (
 
 -- 孩子档案
 CREATE TABLE kids (
-  id INTEGER PRIMARY KEY,
+  id INTEGER PRIMARY KEY AUTOINCREMENT,  -- 编号不重复使用，旧设备上没发完的进度不会记到新孩子头上
   account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
   nickname TEXT NOT NULL,                -- 1～8 个字
   avatar TEXT NOT NULL,                  -- 预设头像的编号
@@ -309,7 +310,9 @@ npm run reset-password -- <账号>
 
 - **删除孩子**：软删除（写 `deleted_at`），30 天后由清理脚本彻底删除，包括书法照片。
 - **删除账户**：需再输一次密码；立即使会话失效，数据同样 30 天后清除。
-- **导出**：下载一个 JSON，包含账户下所有孩子的档案、积分流水、各项目存档。
+- **导出**：下载一个 JSON，包含账户下所有孩子的档案、积分流水、每日统计、各项目存档。书法的数据由书法应用自己导出，是另一个 JSON；照片只列文件名。
+- **恢复**：孩子在家长中心恢复；账户用 `npm run restore-account -- <账号>`。最后一个孩子不能单独删。
+- 改了收集、保存或发送数据的方式，要同步改 `/privacy` 页面。
 
 ---
 
@@ -491,12 +494,14 @@ window.__ISLAND_BOOT__ = {
 | `CALLIGRAPHY_URL` | 门户转发书法的目标地址。构建时写死，改了要重新 build | `http://127.0.0.1:3210` |
 | `REGISTRATION` | `open` / `invite` / `closed` | `invite` |
 | `INVITE_CODE` | 邀请码 | 不设时自动生成，存在 `STORAGE_DIR/invite-code`，用 `npm run invite` 查看 |
+| `BACKUP_DIR` | 备份放在哪里，最好是另一块硬盘。只在 `portal/.env.local` 里设 | `STORAGE_DIR/backup` |
+| `CONTACT` | 隐私说明页上的联系方式 | 不设时写「联系管理员」 |
 | `AI_DAILY_LIMIT` | 每个孩子每天最多用几次 AI 批改 | 5 |
 | `AI_*` | 书法批改，沿用现有变量 | 不开启 |
 
 - 运行：Node 24 以上。门户端口 3200（对外），书法端口 3210（只监听本机，不对外）。每个应用只跑一个实例，全部在同一台机器上。根目录提供 `npm run dev` 和 `npm start`，一次把两个应用都启动。
 - 对外开放时前面必须有 HTTPS 的反向代理，并把真实 IP 传进来（限流要用）。
-- 备份：每天用 SQLite 的 `VACUUM INTO` 导出一份数据库，连同 `photos/` 一起留 7 天。提供 `npm run backup`。
+- 备份：每天用 SQLite 的 `VACUUM INTO` 导出一份数据库，连同 `photos/` 一起留 7 天。提供 `npm run backup`。照片用硬链接，不重复占空间。
 - 具体放在 NAS 还是云服务器，等用户定了部署范围再写部署脚本。注意之前的记录：NAS 上的 Docker 需要 sudo 密码，纯静态站点走的是 Web Station。
 
 ---
@@ -552,9 +557,11 @@ window.__ISLAND_BOOT__ = {
   - 重复提交同一个 `key` 只加一次分；超过上限的上报被拒绝；
   - 单机版（双击）行为和改造前一致。
 
-### 阶段 4：收尾
+### 阶段 4：收尾（除部署外已完成）
 
 - 数据导出、删除孩子和账户、清理脚本、备份脚本、隐私说明页、`.env.example`、README。
+- `packages/platform/maintain.ts` 负责备份和彻底清除，`calligraphy/lib/cleanup.ts` 清没有记录在用的照片。`tools/run-all.mjs` 在 `npm start` 时每小时检查一次，当天没做过就先备份再清理。以后部署时若不用 `npm start`，要另外安排每天运行 `node tools/maintain.mts daily`。
+- 新应用若自己存文件，也要写一个清理函数，在 `tools/maintain.mts` 里调用。
 - 部署（等用户定范围）。
 
 ### 不在这次范围里

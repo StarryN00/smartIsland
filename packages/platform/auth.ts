@@ -10,6 +10,10 @@ export const SESSION_COOKIE_AGE = 400 * 86_400
 export const DEFAULT_NICKNAME = '小探险家'
 export const AVATARS = ['sun', 'moon', 'cloud', 'tree', 'fish', 'boat'] as const
 export const MAX_KIDS = 5
+/** 删除后还能恢复的天数，过了就彻底清除 */
+export const KEEP_DAYS = 30
+/** 自动备份保留几天 */
+export const BACKUP_DAYS = 7
 const MINUTE = 60_000, DAY = 86_400_000, SESSION = 30 * DAY, PARENT = 15 * MINUTE
 
 /** 可以直接给用户看的错误。其他错误只显示「出错了」，不泄露细节 */
@@ -137,7 +141,7 @@ export function sessionOf(token: string | undefined): Session | null {
   const h = sha(token), now = Date.now()
   const s = one<{ account_id: number; login: string; kid_id: number | null; parent_until: string | null; last_seen: string }>(`
     SELECT s.*, a.login FROM sessions s JOIN accounts a ON a.id = s.account_id
-    WHERE s.token_hash = ? AND s.expires_at > ? AND a.disabled_at IS NULL`, h, iso(now))
+    WHERE s.token_hash = ? AND s.expires_at > ? AND a.disabled_at IS NULL AND a.deleted_at IS NULL`, h, iso(now))
   if (!s) return null
   // 滑动续期，一天最多写一次
   if (s.last_seen < iso(now - DAY)) run('UPDATE sessions SET last_seen = ?, expires_at = ? WHERE token_hash = ?', iso(now), iso(now + SESSION), h)
@@ -220,6 +224,48 @@ export function selectKid(token: string, id: number) {
   const s = sessionOf(token)
   if (!s || !kidOf(s.account.id, id)) throw new UserError('没有找到这个孩子')
   run('UPDATE sessions SET kid_id = ? WHERE token_hash = ?', id, sha(token))
+}
+
+// ---------- 删除 ----------
+/** 先标记，30 天后由 maintain.ts 彻底清除。选中这个孩子的设备会回到「谁来玩」 */
+export function deleteKid(accountId: number, id: number) {
+  tx(() => {
+    if (!kidOf(accountId, id)) throw new UserError('没有找到这个孩子')
+    if (kids(accountId).length < 2) throw new UserError('至少要留一个孩子。以后都不用了的话，可以删除整个账户')
+    run('UPDATE kids SET deleted_at = ? WHERE id = ?', iso(), id)
+    run('UPDATE sessions SET kid_id = NULL WHERE kid_id = ?', id)
+  })
+}
+export interface DeletedKid extends Kid { daysLeft: number }
+export const deletedKids = (accountId: number): DeletedKid[] =>
+  all<Kid & { deleted_at: string }>(`SELECT ${KID}, deleted_at FROM kids WHERE account_id = ? AND deleted_at > ? ORDER BY deleted_at DESC`, accountId, iso(Date.now() - KEEP_DAYS * DAY))
+    .map(({ deleted_at, ...k }) => ({ ...k, daysLeft: Math.ceil((Date.parse(deleted_at) + KEEP_DAYS * DAY - Date.now()) / DAY) }))
+export function restoreKid(accountId: number, id: number) {
+  tx(() => {
+    if (!deletedKids(accountId).some(k => k.id === id)) throw new UserError('没有找到这个孩子')
+    if (kids(accountId).length >= MAX_KIDS) throw new UserError(`最多 ${MAX_KIDS} 个孩子，放不下了`)
+    run('UPDATE kids SET deleted_at = NULL WHERE id = ?', id)
+  })
+}
+/** 删除中的账户改成这个登录名。带空格，不可能和真的账号撞上；原来的账号空出来，可以重新注册 */
+const parked = (id: number, login: string) => `deleted ${id} ${login}`
+/** 删除账户：要再输一次密码，所有设备立即退出 */
+export async function deleteAccount(token: string, pw: string, ip: string) {
+  const { account } = await checkPassword(token, pw, ip)
+  tx(() => {
+    run('UPDATE accounts SET deleted_at = ?, login = ? WHERE id = ? AND deleted_at IS NULL', iso(), parked(account.id, account.login), account.id)
+    run('DELETE FROM sessions WHERE account_id = ?', account.id)
+  })
+}
+/** 管理员用：30 天内恢复删除的账户 */
+export function restoreAccount(input: string) {
+  const { login: name } = parseLogin(input)
+  tx(() => {
+    const a = all<{ id: number; login: string }>('SELECT id, login FROM accounts WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC').find(x => x.login === parked(x.id, name))
+    if (!a) throw new UserError('没有找到这个删除过的账号，可能已经彻底清除了')
+    if (one('SELECT 1 FROM accounts WHERE login = ?', name)) throw new UserError('这个账号已经重新注册过了，不能恢复')
+    run('UPDATE accounts SET deleted_at = NULL, login = ? WHERE id = ?', name, a.id)
+  })
 }
 
 /** 反向代理会把真实地址加在最后；没有代理时就是连接方的地址 */

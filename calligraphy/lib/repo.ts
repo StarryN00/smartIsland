@@ -218,3 +218,21 @@ export function suggestLiteracy(c: Child, h: ScoreRow[]): number | null {
   const ok = seqs.every(s => { const r = h.filter(x => x.seq === s); return r.reduce((t, x) => t + x.score, 0) / r.length >= 4.2 })
   return ok ? Math.min(3500, c.literacy + 100) : null
 }
+
+/** 导出一个孩子的书法数据。照片只列文件名 */
+export function exportKid(kidId: number) {
+  const { id: _, nickname: __, ...profile } = child(kidId) ?? { id: 0, nickname: '' }
+  return {
+    profile: Object.keys(profile).length ? profile : null,
+    assignments: assignments(kidId).reverse().map(({ kid_id: _, analysis_id, focus, ...a }) => ({
+      ...a, focus: JSON.parse(focus) as string[],
+      items: items(a.id).map(({ assignment_id: _, word, ...i }) => ({ ...i, word: word && (JSON.parse(word) as Word).w })),
+      photos: photos(a.id).map(p => p.file),
+      result: analysis_id === null ? null : {
+        ...one<object>('SELECT source, model, praise, created_at FROM analyses WHERE id = ?', analysis_id),
+        scores: evaluations(analysis_id), feedback: feedback(analysis_id),
+        corrections: all('SELECT item_id, dim, old_score, new_score, reason, who, created_at FROM corrections WHERE analysis_id = ? ORDER BY id', analysis_id),
+      },
+    })),
+  }
+}

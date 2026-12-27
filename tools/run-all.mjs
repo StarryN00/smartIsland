@@ -16,4 +16,11 @@ function stop(code) {
   process.exitCode = code
 }
 for (const k of kids) k.on('exit', code => stop(code ?? 0)).on('error', e => { console.error(e.message); stop(1) })
+// 正式运行时每小时看一次，当天还没备份和清理就做。失败只打印，不影响网站，下个小时再试
+if (mode === 'start') {
+  const daily = () => spawn(process.execPath, [join(root, 'tools/maintain.mts'), 'daily'], { cwd: root, stdio: 'inherit' })
+    .on('exit', code => { if (code) console.error('每日备份和清理没有成功，稍后会再试') }).on('error', e => console.error(e.message))
+  setTimeout(daily, 10_000).unref()
+  setInterval(daily, 3_600_000).unref()
+}
 for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => stop(0))

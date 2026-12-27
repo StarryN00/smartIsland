@@ -16,7 +16,7 @@ function systemPrompt(grade: number, kidId: number): string {
   // 自己家最近改过的分数（不能带上别人家的），带给模型参考，让评分尺度慢慢贴近家长
   const log = all<{ char: string | null; dim: DimId; old_score: number; new_score: number; reason: string }>(
     `SELECT i.char, c.dim, c.old_score, c.new_score, c.reason FROM corrections c JOIN analyses n ON n.id = c.analysis_id JOIN assignments a ON a.id = n.assignment_id JOIN kids k ON k.id = a.kid_id
-    LEFT JOIN items i ON i.id = c.item_id WHERE k.account_id = (SELECT account_id FROM kids WHERE id = ?) ORDER BY c.id DESC LIMIT 12`, kidId)
+    LEFT JOIN items i ON i.id = c.item_id WHERE k.deleted_at IS NULL AND k.account_id = (SELECT account_id FROM kids WHERE id = ?) ORDER BY c.id DESC LIMIT 12`, kidId)
   const rules = Object.values(DIM).map(d => `- ${d.id}（${d.name}）：${d.rule}`).join('\n')
   return `你是一位有经验、对孩子很温和的小学硬笔书法老师，正在批改一位小学${grade}年级孩子的练字作业。
 

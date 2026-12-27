@@ -66,3 +66,11 @@ test('注册后并入游客进度；覆盖要先解锁家长区', async () => {
   await A.unlockParent(cookie!, 'password', 'x')
   expect(await (await merge.POST(req({ legacy: other, replace: true }))).json()).toEqual({ merged: true, points: 700 })
 })
+
+test('下载数据要先解锁家长区', async () => {
+  const { GET } = await import('@/app/parent/export/route')
+  const r = await GET()
+  expect([r.status, (await r.json()).account.login]).toEqual([200, `u${n}@b.cc`])
+  A.lockParent(cookie!); expect((await GET()).status).toBe(403)
+  cookie = undefined; expect((await GET()).status).toBe(403)
+})

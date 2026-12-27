@@ -45,6 +45,22 @@ export async function saveKid(id: number | null, _: FormState, f: FormData): Pro
   } catch (e) { return { error: A.messageOf(e) } }
   redirect('/parent')
 }
+export async function removeKid(id: number): Promise<FormState> {
+  const s = await requireParent()
+  try { A.deleteKid(s.account.id, id) } catch (e) { return { error: A.messageOf(e) } }
+  redirect('/parent')
+}
+export async function restoreKid(id: number): Promise<FormState> {
+  const s = await requireParent()
+  try { A.restoreKid(s.account.id, id) } catch (e) { return { error: A.messageOf(e) } }
+  redirect('/parent')
+}
+export async function deleteAccount(_: FormState, f: FormData): Promise<FormState> {
+  await requireParent()
+  try { await A.deleteAccount((await token())!, str(f, 'password'), await ip()) } catch (e) { return { error: A.messageOf(e) } }
+  await endSession()
+  redirect('/welcome?deleted=1')
+}
 export async function changePassword(_: FormState, f: FormData): Promise<FormState> {
   await requireParent()
   try { await A.changePassword((await token())!, str(f, 'old'), str(f, 'password'), await ip()) } catch (e) { return { error: A.messageOf(e) } }
