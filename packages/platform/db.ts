@@ -36,6 +36,16 @@ export function migrate(d: DatabaseSync) {
   try { d.exec(SCHEMA); d.exec('COMMIT') } catch (e) { d.exec('ROLLBACK'); throw e }
 }
 
+/** 新数据库第一次切到 WAL 时，SQLite 遇到别的进程占用会立即报错，不理会 busy_timeout，所以自己重试 */
+function useWal(d: DatabaseSync) {
+  for (const end = Date.now() + 5000; ;) {
+    try { d.exec('PRAGMA journal_mode = WAL'); return } catch (e) {
+      if ((e as { errcode?: number }).errcode !== 5 || Date.now() > end) throw e
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20)
+    }
+  }
+}
+
 // 开发时热更新会重复加载模块，把连接挂在全局上复用
 const g = globalThis as unknown as { __islandDb?: DatabaseSync }
 export function db(): DatabaseSync {
@@ -43,8 +53,8 @@ export function db(): DatabaseSync {
     const dir = storageDir()
     mkdirSync(dir, { recursive: true })
     const d = new DatabaseSync(join(dir, 'data.db'))
-    // busy_timeout 要最先设：多个应用同时启动时，切换 WAL 也会抢锁
-    d.exec('PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;')
+    d.exec('PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON;')
+    useWal(d)
     migrate(d)
     g.__islandDb = d
   }
