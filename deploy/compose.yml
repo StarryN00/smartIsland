@@ -1,0 +1,20 @@
+# 在服务器的项目目录里运行：docker compose -f deploy/compose.yml up -d
+name: smart-island
+services:
+  web:
+    image: smart-island:latest
+    restart: unless-stopped
+    init: true
+    mem_limit: 1200m
+    # 只监听本机，对外由 nginx 转发
+    ports: ["127.0.0.1:18510:3200"]
+    env_file: [../.env]
+    environment:
+      TZ: Asia/Shanghai
+      STORAGE_DIR: /data
+    volumes: ["../storage:/data"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "Promise.all(['3200/welcome','3210/play/calligraphy'].map(p=>fetch('http://127.0.0.1:'+p,{redirect:'manual'}).then(r=>{if(r.status>=500)throw r.status}))).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      start_period: 20s
