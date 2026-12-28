@@ -1,6 +1,8 @@
+# .next/node_modules 里是构建产物要用的链接，不能排除
 .git
 node_modules
-**/node_modules
+*/node_modules
+packages/*/node_modules
 **/storage
 storage
 **/.env.local
