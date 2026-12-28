@@ -44,6 +44,18 @@ npm run reset-password -- 家长的账号
 npm run restore-account -- 家长的账号
 ```
 
+### 发布到服务器
+
+门户在 <https://island.token1024.cn>。先提交改动，再运行（在本机构建，服务器上用 Docker 运行；新版本起不来会自动退回上一版）：
+
+```bash
+ISLAND_SSH="ssh -i 密钥文件 用户@服务器" ./deploy/deploy.sh
+```
+
+- 服务器目录是 `/opt/smart-island`：`storage/` 是数据，`.env` 是配置。改了 `.env` 要重新发布才生效。
+- 在服务器上运行管理命令，前面加 `docker exec smart-island-web-1`，例如查看邀请码：`docker exec smart-island-web-1 node tools/account.mts invite`。
+- nginx 配置在 [deploy/nginx.conf](deploy/nginx.conf)，改了要手动复制到服务器的 `/etc/nginx/sites-available/smart-island`。证书由 certbot 自动续期。
+
 ### 备份和清理
 
 `npm start` 运行期间，每天自动备份一次，留最近 7 天，并彻底清除删除满 30 天的数据。备份在 `storage/backup/日期_时间/`，里面是 `data.db` 和 `photos/`。它和原数据在同一块硬盘上，硬盘坏了会一起丢，建议在 `portal/.env.local` 里用 `BACKUP_DIR` 换到另一块硬盘。也可以手动运行：

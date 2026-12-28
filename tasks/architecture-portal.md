@@ -502,7 +502,7 @@ window.__ISLAND_BOOT__ = {
 - 运行：Node 24 以上。门户端口 3200（对外），书法端口 3210（只监听本机，不对外）。每个应用只跑一个实例，全部在同一台机器上。根目录提供 `npm run dev` 和 `npm start`，一次把两个应用都启动。
 - 对外开放时前面必须有 HTTPS 的反向代理，并把真实 IP 传进来（限流要用）。
 - 备份：每天用 SQLite 的 `VACUUM INTO` 导出一份数据库，连同 `photos/` 一起留 7 天。提供 `npm run backup`。照片用硬链接，不重复占空间。
-- 具体放在 NAS 还是云服务器，等用户定了部署范围再写部署脚本。注意之前的记录：NAS 上的 Docker 需要 sudo 密码，纯静态站点走的是 Web Station。
+- 门户部署在云服务器，见 `deploy/`；单机版数独仍在 NAS。注意之前的记录：NAS 上的 Docker 需要 sudo 密码，纯静态站点走的是 Web Station。
 
 ---
 
@@ -557,12 +557,12 @@ window.__ISLAND_BOOT__ = {
   - 重复提交同一个 `key` 只加一次分；超过上限的上报被拒绝；
   - 单机版（双击）行为和改造前一致。
 
-### 阶段 4：收尾（除部署外已完成）
+### 阶段 4：收尾（已完成）
 
 - 数据导出、删除孩子和账户、清理脚本、备份脚本、隐私说明页、`.env.example`、README。
 - `packages/platform/maintain.ts` 负责备份和彻底清除，`calligraphy/lib/cleanup.ts` 清没有记录在用的照片。`tools/run-all.mjs` 在 `npm start` 时每小时检查一次，当天没做过就先备份再清理。以后部署时若不用 `npm start`，要另外安排每天运行 `node tools/maintain.mts daily`。
 - 新应用若自己存文件，也要写一个清理函数，在 `tools/maintain.mts` 里调用。
-- 部署（等用户定范围）。
+- 部署：云服务器，`https://island.token1024.cn`，邀请码注册。一个容器跑两个应用，只监听本机 18510，nginx 转发并用 `X-Forwarded-For $remote_addr` 覆盖访客地址（限流要用）。脚本和配置在 `deploy/`。
 
 ### 不在这次范围里
 
